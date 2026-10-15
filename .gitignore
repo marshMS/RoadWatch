@@ -218,3 +218,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Secrets
+.env
+
+# Django
+db.sqlite3
+media/
+
+# Node / Expo
+node_modules/
+.expo/
