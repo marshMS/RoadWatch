@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuse direct pushes to main and dev; use a pull request instead.
+while read local_ref local_sha remote_ref remote_sha
+do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/dev)
+      echo "Direct pushes to main or dev are blocked. Push your own branch and open a pull request."
+      exit 1
+      ;;
+  esac
+done
+exit 0
