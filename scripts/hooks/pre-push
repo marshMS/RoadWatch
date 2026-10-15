@@ -1,3 +1,5 @@
+#!/bin/sh
+# Refuse direct pushes to main and dev; use a pull request instead.
 while read local_ref local_sha remote_ref remote_sha
 do
   case "$remote_ref" in
