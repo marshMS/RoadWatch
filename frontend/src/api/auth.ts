@@ -11,9 +11,6 @@ export const authApi = {
   register: (payload: RegisterPayload) =>
     apiClient.post<User>('/auth/users/', payload).then((r) => r.data),
 
-  resendActivation: (email: string) =>
-    apiClient.post('/auth/users/resend_activation/', { email }).then(() => undefined),
-
   requestPasswordReset: (email: string) =>
     apiClient.post('/auth/users/reset_password/', { email }).then(() => undefined),
 };

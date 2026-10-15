@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { View, type TextInput } from 'react-native';
 
 import Button from '@/components/ui/Button';
@@ -19,11 +19,13 @@ type Props = {
   values: SignupValues;
   errors: SignupErrors;
   loading: boolean;
+  /** Server error banner, shown right above the Create account button */
+  banner?: ReactNode;
   onChange: (field: keyof SignupValues, value: string) => void;
   onSubmit: () => void;
 };
 
-export default function SignupForm({ values, errors, loading, onChange, onSubmit }: Props) {
+export default function SignupForm({ values, errors, loading, banner, onChange, onSubmit }: Props) {
   const emailRef = useRef<TextInput>(null);
   const phoneRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
@@ -99,7 +101,8 @@ export default function SignupForm({ values, errors, loading, onChange, onSubmit
         returnKeyType="go"
         onSubmitEditing={onSubmit}
       />
-      <Button title="Create account" onPress={onSubmit} loading={loading} />
+      {banner}
+      <Button title="Create account" onPress={onSubmit} loading={loading} className="w-full" />
     </View>
   );
 }

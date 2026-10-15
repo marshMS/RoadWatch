@@ -1,34 +1,35 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text, View } from 'react-native';
+
+import AppLogo from '@/components/ui/AppLogo';
+import Screen from '@/components/ui/Screen';
 
 type Props = {
   title: string;
   subtitle?: string;
   children: ReactNode;
+  /** Secondary links under the form, e.g. "Already have an account? Log in" */
   footer?: ReactNode;
 };
 
-/** Shared shell for the logged-out screens: title, white card, optional footer */
+/** Shared layout for Login, Sign up and Forgot password — CLAUDE.md §4.5 "Auth screens" */
 export default function AuthLayout({ title, subtitle, children, footer }: Props) {
   return (
-    <View className="flex-1 bg-brand-bg">
-      <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerClassName="flex-grow justify-center px-5 py-10">
-            <View className="mb-6 gap-2">
-              <Text className="text-3xl font-bold text-brand-navy">{title}</Text>
-              {subtitle ? <Text className="text-base text-slate-600">{subtitle}</Text> : null}
-            </View>
-            <View className="gap-4 rounded-xl border border-brand-border bg-white p-5">{children}</View>
-            {footer ? <View className="mt-6 items-center">{footer}</View> : null}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </View>
+    <Screen keyboard contentClassName="justify-center px-4 py-8">
+      {/* Phone-width column, centred on the screen; scrolls when the form is taller than the screen */}
+      <View className="w-full max-w-md self-center gap-4">
+        <View className="items-center gap-4">
+          <AppLogo />
+          <View className="items-center gap-1">
+            <Text accessibilityRole="header" className="text-center text-title-l font-extrabold text-navy">
+              {title}
+            </Text>
+            {subtitle ? <Text className="text-center text-body text-muted">{subtitle}</Text> : null}
+          </View>
+        </View>
+        {children}
+        {footer}
+      </View>
+    </Screen>
   );
 }

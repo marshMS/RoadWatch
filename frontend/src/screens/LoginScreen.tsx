@@ -2,25 +2,23 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { parseApiError } from '@/api/errors';
-import ActivationNotice from '@/components/login/ActivationNotice';
 import LoginForm, { type LoginErrors, type LoginValues } from '@/components/login/LoginForm';
 import AuthLayout from '@/components/ui/AuthLayout';
 import AuthSwitchLink from '@/components/ui/AuthSwitchLink';
-import FormError from '@/components/ui/FormError';
+import Banner from '@/components/ui/Banner';
 import { useAuth } from '@/context/AuthContext';
 import { compactErrors, validateEmail } from '@/utils/validation';
 
+const LOGIN_FAILED_MESSAGE = 'Email or password is incorrect. Check them and try again.';
+
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, resendActivation } = useAuth();
+  const { login } = useAuth();
 
   const [values, setValues] = useState<LoginValues>({ email: '', password: '' });
   const [errors, setErrors] = useState<LoginErrors>({});
   const [formError, setFormError] = useState<string>();
-  const [showActivationNotice, setShowActivationNotice] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [resending, setResending] = useState(false);
-  const [resendResult, setResendResult] = useState<string>();
 
   const handleChange = (field: keyof LoginValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -34,8 +32,6 @@ export default function LoginScreen() {
     });
     setErrors(nextErrors);
     setFormError(undefined);
-    setShowActivationNotice(false);
-    setResendResult(undefined);
     if (Object.keys(nextErrors).length > 0) return;
 
     setLoading(true);
@@ -45,31 +41,13 @@ export default function LoginScreen() {
     } catch (error) {
       const apiError = parseApiError(error);
       if (apiError.status === 401) {
-        setShowActivationNotice(true);
+        setFormError(LOGIN_FAILED_MESSAGE);
       } else {
         setErrors({ email: apiError.fieldErrors.email, password: apiError.fieldErrors.password });
         setFormError(apiError.message);
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleResend = async () => {
-    const emailError = validateEmail(values.email);
-    if (emailError) {
-      setErrors((prev) => ({ ...prev, email: emailError }));
-      return;
-    }
-
-    setResending(true);
-    try {
-      await resendActivation(values.email);
-      setResendResult('If your account still needs activating, a new email is on its way.');
-    } catch (error) {
-      setResendResult(parseApiError(error).message);
-    } finally {
-      setResending(false);
     }
   };
 
@@ -84,15 +62,11 @@ export default function LoginScreen() {
           onPress={() => router.push('/signup')}
         />
       }>
-      {showActivationNotice ? (
-        <ActivationNotice onResend={handleResend} resending={resending} resendResult={resendResult} />
-      ) : (
-        <FormError message={formError} />
-      )}
       <LoginForm
         values={values}
         errors={errors}
         loading={loading}
+        banner={formError ? <Banner variant="error" message={formError} /> : null}
         onChange={handleChange}
         onSubmit={handleSubmit}
         onForgotPassword={() => router.push('/forgot-password')}

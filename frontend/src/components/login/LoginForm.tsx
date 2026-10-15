@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { View, type TextInput } from 'react-native';
 
 import Button from '@/components/ui/Button';
@@ -15,12 +15,22 @@ type Props = {
   values: LoginValues;
   errors: LoginErrors;
   loading: boolean;
+  /** Server error banner, shown right above the Log in button */
+  banner?: ReactNode;
   onChange: (field: keyof LoginValues, value: string) => void;
   onSubmit: () => void;
   onForgotPassword: () => void;
 };
 
-export default function LoginForm({ values, errors, loading, onChange, onSubmit, onForgotPassword }: Props) {
+export default function LoginForm({
+  values,
+  errors,
+  loading,
+  banner,
+  onChange,
+  onSubmit,
+  onForgotPassword,
+}: Props) {
   const passwordRef = useRef<TextInput>(null);
 
   return (
@@ -38,23 +48,24 @@ export default function LoginForm({ values, errors, loading, onChange, onSubmit,
         returnKeyType="next"
         onSubmitEditing={() => passwordRef.current?.focus()}
       />
-      <TextField
-        ref={passwordRef}
-        label="Password"
-        value={values.password}
-        error={errors.password}
-        onChangeText={(text) => onChange('password', text)}
-        placeholder="Your password"
-        secureTextEntry
-        autoComplete="password"
-        textContentType="password"
-        returnKeyType="go"
-        onSubmitEditing={onSubmit}
-      />
-      <View className="-mt-2 items-end">
-        <Button variant="link" title="Forgot password?" onPress={onForgotPassword} />
+      <View className="gap-1">
+        <TextField
+          ref={passwordRef}
+          label="Password"
+          value={values.password}
+          error={errors.password}
+          onChangeText={(text) => onChange('password', text)}
+          placeholder="Your password"
+          secureTextEntry
+          autoComplete="password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={onSubmit}
+        />
+        <Button variant="ghost" title="Forgot password?" onPress={onForgotPassword} className="self-end" />
       </View>
-      <Button title="Log in" onPress={onSubmit} loading={loading} />
+      {banner}
+      <Button title="Log in" onPress={onSubmit} loading={loading} className="w-full" />
     </View>
   );
 }

@@ -1,0 +1,45 @@
+// Mirror of the @theme colour tokens in src/global.css (CLAUDE.md §4.2).
+// Only for props that don't accept className: icon `color`, ActivityIndicator `color`,
+// `placeholderTextColor`, Switch `trackColor`, MapLibre paint, StatusBar.
+// Keep these values identical to the CSS tokens.
+export const colors = {
+  navy: '#123B5D',
+  action: '#166BDB',
+  actionPressed: '#1259BD',
+  actionTint: '#E8F1FE',
+  brand: '#1877F2',
+  surface: '#F7FAFC',
+  card: '#FFFFFF',
+  ink: '#172B4D',
+  muted: '#52606D',
+  line: '#D9E2EC',
+  field: '#C5D2E0',
+  disabled: '#9AA5B1',
+  disabledBg: '#E4E9EF',
+  white: '#FFFFFF',
+
+  success: '#178244',
+  successInk: '#14683A',
+  warning: '#F59E0B',
+  warningInk: '#8A5300',
+  danger: '#D92D20',
+  dangerInk: '#A3261B',
+  pending: '#EAB308',
+  pendingInk: '#6B5300',
+  dispute: '#7C3AED',
+  disputeInk: '#5B21B6',
+  closed: '#9AA5B1',
+  closedInk: '#4B5563',
+  offline: '#1F2D3D',
+
+  cat: {
+    water: '#36A9E1',
+    dig: '#F59E0B',
+    pothole: '#123B5D',
+    block: '#D92D20',
+    drain: '#7C3AED',
+    debris: '#8B5E3C',
+    surface: '#475569',
+    crash: '#B42318',
+  },
+} as const;

@@ -8,12 +8,12 @@ type Props = {
   onPress: () => void;
 };
 
-/** "Don't have an account? Create account" style footer link */
+/** "Don't have an account? Create account" style link under the auth forms */
 export default function AuthSwitchLink({ prompt, actionLabel, onPress }: Props) {
   return (
-    <View className="flex-row items-center">
-      <Text className="text-sm text-slate-600">{prompt}</Text>
-      <Button variant="link" title={actionLabel} onPress={onPress} />
+    <View className="flex-row flex-wrap items-center justify-center">
+      <Text className="text-small text-muted">{prompt}</Text>
+      <Button variant="ghost" title={actionLabel} onPress={onPress} />
     </View>
   );
 }

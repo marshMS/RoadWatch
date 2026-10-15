@@ -12,7 +12,6 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
-  resendActivation: (email: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
 };
 
@@ -75,11 +74,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const resendActivation = useCallback(
-    (email: string) => authApi.resendActivation(email.trim().toLowerCase()),
-    [],
-  );
-
   const requestPasswordReset = useCallback(
     (email: string) => authApi.requestPasswordReset(email.trim().toLowerCase()),
     [],
@@ -93,10 +87,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
-      resendActivation,
       requestPasswordReset,
     }),
-    [user, isLoading, login, register, logout, resendActivation, requestPasswordReset],
+    [user, isLoading, login, register, logout, requestPasswordReset],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
