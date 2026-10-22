@@ -221,6 +221,10 @@ __marimo__/
 
 # Secrets
 .env
+.env.local
+.env.*.local
+mobile/.env
+
 
 # Django
 db.sqlite3
