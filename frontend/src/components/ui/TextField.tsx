@@ -1,5 +1,5 @@
 import { useState, type Ref } from 'react';
-import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
@@ -8,7 +8,7 @@ type Props = Omit<TextInputProps, 'className'> & {
   error?: string;
   /** Helper text shown under the input when there is no error */
   hint?: string;
-  ref?: Ref<TextInput>;
+  ref?: Ref<TextInputInstance>;
 };
 
 /** Label above, error (or hint) below — CLAUDE.md §4.4 */

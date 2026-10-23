@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { View, type TextInput } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
 
 import Button from '@/components/ui/Button';
 import TextField from '@/components/ui/TextField';
@@ -31,7 +31,7 @@ export default function LoginForm({
   onSubmit,
   onForgotPassword,
 }: Props) {
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   return (
     <View className="gap-4">
