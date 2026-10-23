@@ -15,6 +15,8 @@ type Props = {
   keyboard?: boolean;
   /** Overrides the default content padding/gaps */
   contentClassName?: string;
+  /** Fixed bar above the content (e.g. <AppBar />); it doesn't scroll */
+  header?: ReactNode;
 };
 
 /** Outer wrapper for every screen (CLAUDE.md §4.4) */
@@ -23,6 +25,7 @@ export default function Screen({
   scroll = true,
   keyboard = false,
   contentClassName = 'px-4 py-4 gap-3',
+  header,
 }: Props) {
   const content = scroll ? (
     <ScrollView contentContainerClassName={`grow ${contentClassName}`} keyboardShouldPersistTaps="handled">
@@ -34,6 +37,7 @@ export default function Screen({
 
   return (
     <SafeAreaView className="flex-1 bg-surface">
+      {header}
       {keyboard ? (
         <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {content}
