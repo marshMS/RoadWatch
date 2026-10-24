@@ -784,3 +784,150 @@ time.rw-row-meta {
         border-top: 1px solid var(--rw-card-border);
     }
 }
+
+/* Maps (Leaflet + OpenStreetMap) */
+
+.rw-map-page {
+    display: grid;
+    gap: 12px;
+}
+
+.rw-map-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 28px;
+}
+
+.rw-map-statuses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.rw-map-statuses legend {
+    float: left;
+    margin-inline-end: 4px;
+    padding: 0;
+    font-weight: 600;
+    color: var(--body-loud-color);
+}
+
+.rw-map-filters label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--body-medium-color);
+}
+
+.rw-map-category {
+    gap: 8px;
+}
+
+.rw-map-count {
+    color: var(--body-quiet-color);
+    font-variant-numeric: tabular-nums;
+}
+
+.rw-swatch--round {
+    border-radius: 50%;
+}
+
+.rw-map,
+.rw-incident-map {
+    border: 1px solid var(--rw-card-border);
+    border-radius: 12px;
+    background: var(--rw-card);
+}
+
+.rw-map {
+    height: max(420px, calc(100vh - 260px));
+}
+
+.rw-incident-map {
+    height: 320px;
+    margin: 0 0 20px;
+}
+
+.rw-map-summary {
+    margin: 0;
+    color: var(--body-quiet-color);
+}
+
+.rw-popup {
+    display: grid;
+    gap: 4px;
+    min-width: 180px;
+}
+
+.rw-popup-title {
+    font-size: 0.875rem;
+    color: var(--body-loud-color);
+}
+
+.rw-popup-meta {
+    color: var(--body-quiet-color);
+}
+
+.rw-popup-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--body-medium-color);
+}
+
+.rw-popup-photo {
+    width: 200px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.rw-popup a {
+    margin-top: 4px;
+    font-weight: 600;
+}
+
+.leaflet-container {
+    font-family: inherit;
+    font-size: 0.8125rem;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-tooltip {
+    background: var(--rw-card);
+    color: var(--body-fg);
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+    background: var(--rw-card);
+    color: var(--body-fg);
+    border-color: var(--rw-card-border);
+}
+
+.leaflet-control-attribution {
+    background: var(--rw-card) !important;
+    color: var(--body-quiet-color);
+}
+
+/* Darken the light OpenStreetMap tiles in dark mode */
+html[data-theme="dark"] .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .leaflet-tile-pane {
+        filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+    }
+}
+
+@media (max-width: 767px) {
+    .rw-map {
+        height: 70vh;
+    }
+}

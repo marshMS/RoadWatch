@@ -19,7 +19,11 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
 
+from reports.admin_views import moderation_map
+
 urlpatterns = [
+    # Before admin.site.urls, which would read "map" as an app name
+    path('admin/map/', admin.site.admin_view(moderation_map), name='moderation_map'),
     path('admin/', admin.site.urls),
     path('api/', include('maps.urls')), 
     path('api/', include('reports.urls')),
