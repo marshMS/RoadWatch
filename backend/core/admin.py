@@ -34,6 +34,19 @@ class CategoryAdmin(admin.ModelAdmin):
         return category.incident_count
 
 
+class ReadOnlyAdminMixin:
+    """For records written by the system; moderators can look but not touch."""
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 def badge(colour, label):
     return format_html(
         '<span style="color:#fff;background:{};padding:2px 8px;border-radius:9px">{}</span>', colour, label
@@ -48,16 +61,10 @@ def incident_link(obj):
     return format_html('<a href="{}">#{} {}</a>', url, obj.incident_id, obj.incident.place_name)
 
 
-class StatusHistoryInline(admin.TabularInline):
+class StatusHistoryInline(ReadOnlyAdminMixin, admin.TabularInline):
     model = StatusHistory
     fields = ["created_at", "from_status", "to_status", "changed_by", "note"]
     readonly_fields = fields
-    extra = 0
-    can_delete = False
-
-    def has_add_permission(self, request, obj=None):
-        # Written by status changes, never typed in
-        return False
 
 
 class RepairRecordInline(admin.TabularInline):
@@ -143,21 +150,11 @@ class IncidentAdmin(admin.ModelAdmin):
 
 
 @admin.register(StatusHistory)
-class StatusHistoryAdmin(admin.ModelAdmin):
+class StatusHistoryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ["created_at", incident_link, "change", "changed_by", "note"]
     list_filter = ["to_status", "created_at"]
     list_select_related = ["incident", "changed_by"]
     search_fields = ["incident__place_name", "note"]
-
-    # An audit trail: read-only for everyone
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
 
     @admin.display(description="Change")
     def change(self, entry):
