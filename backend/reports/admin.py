@@ -1,10 +1,11 @@
 from django.contrib import admin, messages
 from django.db.models import Case, Value, When
 from django.template.response import TemplateResponse
+from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import ngettext
 
-from core.admin import badge, incident_link
+from core.admin import ReadOnlyAdminMixin, badge, incident_link
 from reports.forms import RejectReportsForm
 from reports.models import AIAnalysis, Report
 from reports.services import review_reports
@@ -19,6 +20,12 @@ REVIEW_COLOURS = {
 EVIDENCE_FIELDS = ["photo_preview", "description", "user", "created_at", "latitude", "longitude", "gps_accuracy_m"]
 
 
+class AIAnalysisInline(ReadOnlyAdminMixin, admin.StackedInline):
+    model = AIAnalysis
+    fields = ["status", "suggested_category", "suggested_severity", "confidence", "completed_at", "raw_response"]
+    readonly_fields = fields
+
+
 @admin.register(Report)
 class ReportAdmin(admin.ModelAdmin):
     list_display = [
@@ -31,6 +38,7 @@ class ReportAdmin(admin.ModelAdmin):
     search_fields = ["description", "user__first_name", "user__last_name", "user__username", "incident__place_name"]
     autocomplete_fields = ["incident"]
     actions = ["accept_reports", "reject_reports"]
+    inlines = [AIAnalysisInline]
 
     readonly_fields = [*EVIDENCE_FIELDS, "review_status", "reviewed_by", "reviewed_at"]
     fieldsets = [
@@ -107,3 +115,20 @@ class ReportAdmin(admin.ModelAdmin):
             "reports": pending.select_related("category", "incident"),
             "form": form,
         })
+
+
+@admin.register(AIAnalysis)
+class AIAnalysisAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ["report_link", "status", "suggested_category", "suggested_severity", "confidence_percent", "completed_at"]
+    list_filter = ["status", "suggested_category"]
+    list_select_related = ["report__category", "suggested_category"]
+    search_fields = ["report__description", "report__incident__place_name"]
+
+    @admin.display(description="Report", ordering="report")
+    def report_link(self, analysis):
+        url = reverse("admin:reports_report_change", args=[analysis.report_id])
+        return format_html('<a href="{}">{}</a>', url, analysis.report)
+
+    @admin.display(description="Confidence", ordering="confidence")
+    def confidence_percent(self, analysis):
+        return None if analysis.confidence is None else f"{analysis.confidence:.0%}"

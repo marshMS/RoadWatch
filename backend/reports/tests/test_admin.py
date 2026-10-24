@@ -145,3 +145,40 @@ class RejectReportsTests(ReportAdminTestBase):
         response = self.run_action("reject_reports", self.accepted)
         self.assertContains(response, "No pending reports selected.")
         self.assertEqual(self.status_of(self.accepted), Status.ACCEPTED)
+
+
+class AIAnalysisAdminTests(ReportAdminTestBase):
+    URL = "/admin/reports/aianalysis/"
+
+    def setUp(self):
+        super().setUp()
+        self.done = AIAnalysis.objects.create(
+            report=self.old_pending,
+            status=AIAnalysis.Status.DONE,
+            suggested_category=self.pothole,
+            confidence=0.91,
+            raw_response={"model": "gemini-2.5-flash", "category": "pothole"},
+        )
+        self.failed = AIAnalysis.objects.create(report=self.new_pending, status=AIAnalysis.Status.FAILED)
+
+    def test_report_page_shows_its_analysis_read_only(self):
+        response = self.client.get(f"{REPORT_URL}{self.old_pending.pk}/change/")
+        inline = next(i for i in response.context["inline_admin_formsets"] if i.formset.prefix == "ai_analysis")
+        self.assertEqual([f.instance for f in inline.formset.forms], [self.done])
+        self.assertEqual(set(inline.formset.forms[0].fields), {"id", "report"})
+        self.assertContains(response, "gemini-2.5-flash")
+
+    def test_list_links_to_the_report_and_shows_confidence(self):
+        response = self.client.get(self.URL)
+        self.assertContains(response, f"{REPORT_URL}{self.old_pending.pk}/change/")
+        self.assertContains(response, "91%")
+
+    def test_filter_failed_analyses(self):
+        response = self.client.get(f"{self.URL}?status__exact=failed")
+        self.assertEqual(list(response.context["cl"].result_list), [self.failed])
+
+    def test_analyses_are_read_only(self):
+        self.assertEqual(self.client.get(f"{self.URL}add/").status_code, 403)
+        change_url = f"{self.URL}{self.done.pk}/change/"
+        self.assertEqual(self.client.get(change_url).status_code, 200)
+        self.assertEqual(self.client.post(change_url, {"confidence": 0.1}).status_code, 403)
