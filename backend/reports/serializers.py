@@ -1,6 +1,7 @@
+from django.urls import reverse
 from rest_framework import serializers
 
-from core.models import StatusHistory
+from core.models import Incident, StatusHistory
 from reports.models import Report
 
 
@@ -68,3 +69,59 @@ class DashboardSerializer(serializers.Serializer):
     acceptance = RateSerializer()
     oldest_pending = PendingReportSerializer(many=True)
     recent_changes = StatusChangeSerializer(many=True)
+
+
+class PointFeatureSerializer(serializers.ModelSerializer):
+    """A row with latitude/longitude as a GeoJSON point; subclasses name their `kind`."""
+
+    kind = None
+
+    def to_representation(self, instance):
+        return {
+            "type": "Feature",
+            # GeoJSON order: longitude first
+            "geometry": {"type": "Point", "coordinates": [instance.longitude, instance.latitude]},
+            "properties": {"kind": self.kind, **super().to_representation(instance)},
+        }
+
+
+class IncidentFeatureSerializer(PointFeatureSerializer):
+    kind = "incident"
+    category = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+    category_name = serializers.CharField(source="category.name")
+    status_label = serializers.CharField(source="get_status_display")
+    severity_label = serializers.CharField(source="get_severity_display")
+    admin_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Incident
+        fields = [
+            "id", "place_name", "category", "category_name", "status", "status_label",
+            "severity", "severity_label", "report_count", "last_seen", "admin_url",
+        ]
+
+    def get_admin_url(self, incident):
+        return reverse("admin:core_incident_change", args=[incident.pk])
+
+
+class ReportFeatureSerializer(PointFeatureSerializer):
+    kind = "report"
+    reference = serializers.SerializerMethodField()
+    category = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+    category_name = serializers.CharField(source="category.name")
+    review_label = serializers.CharField(source="get_review_status_display")
+    incident_id = serializers.IntegerField(read_only=True, allow_null=True)
+    admin_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Report
+        fields = [
+            "id", "reference", "category", "category_name", "review_status", "review_label",
+            "incident_id", "photo", "created_at", "admin_url",
+        ]
+
+    def get_reference(self, report):
+        return f"R-{report.pk}"
+
+    def get_admin_url(self, report):
+        return reverse("admin:reports_report_change", args=[report.pk])
