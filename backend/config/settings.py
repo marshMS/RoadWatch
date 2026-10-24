@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'maps',
     'core',
+    'reports',
     'rest_framework',
     'django_filters',
 ]
