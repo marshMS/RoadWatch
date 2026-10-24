@@ -1,3 +1,84 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.db.models import Case, Value, When
+from django.utils.html import format_html
+from django.utils.translation import ngettext
 
-# Register your models here.
+from core.admin import badge, incident_link
+from reports.models import AIAnalysis, Report
+from reports.services import review_reports
+
+REVIEW_COLOURS = {
+    Report.ReviewStatus.PENDING: "#b45309",
+    Report.ReviewStatus.ACCEPTED: "#15803d",
+    Report.ReviewStatus.REJECTED: "#b91c1c",
+}
+
+# The citizen's evidence; moderators can correct the category or incident, not this
+EVIDENCE_FIELDS = ["photo_preview", "description", "user", "created_at", "latitude", "longitude", "gps_accuracy_m"]
+
+
+@admin.register(Report)
+class ReportAdmin(admin.ModelAdmin):
+    list_display = [
+        "reference", "thumbnail", "category", incident_link, "reporter",
+        "review_badge", "ai_suggestion", "created_at",
+    ]
+    list_display_links = ["reference", "thumbnail"]
+    list_filter = ["review_status", "category", "created_at"]
+    list_select_related = ["category", "incident", "user", "ai_analysis__suggested_category"]
+    search_fields = ["description", "user__first_name", "user__last_name", "user__username", "incident__place_name"]
+    autocomplete_fields = ["incident"]
+    actions = ["accept_reports"]
+
+    readonly_fields = [*EVIDENCE_FIELDS, "review_status", "reviewed_by", "reviewed_at"]
+    fieldsets = [
+        (None, {"fields": ["photo_preview", "category", "incident", "description"]}),
+        ("Reporter", {"fields": ["user", "created_at", "latitude", "longitude", "gps_accuracy_m"]}),
+        ("Review", {"fields": ["review_status", "reviewed_by", "reviewed_at", "moderator_note"]}),
+    ]
+
+    def get_ordering(self, request):
+        # The review queue: pending reports first, then everything newest first
+        pending_first = Case(When(review_status=Report.ReviewStatus.PENDING, then=Value(0)), default=Value(1))
+        return [pending_first, "-created_at"]
+
+    def has_add_permission(self, request):
+        # Reports only come from the app
+        return False
+
+    @admin.display(description="Report", ordering="pk")
+    def reference(self, report):
+        return f"R-{report.pk}"
+
+    @admin.display(description="Photo")
+    def thumbnail(self, report):
+        return format_html('<img src="{}" alt="" style="height:48px;border-radius:4px">', report.photo.url)
+
+    @admin.display(description="Photo")
+    def photo_preview(self, report):
+        return format_html('<img src="{}" alt="" style="max-width:480px;border-radius:6px">', report.photo.url)
+
+    @admin.display(description="Reporter", ordering="user__first_name", empty_value="Deleted account")
+    def reporter(self, report):
+        return report.user and (report.user.get_full_name() or report.user.username)
+
+    @admin.display(description="Review", ordering="review_status")
+    def review_badge(self, report):
+        return badge(REVIEW_COLOURS[report.review_status], report.get_review_status_display())
+
+    @admin.display(description="AI suggestion")
+    def ai_suggestion(self, report):
+        analysis = getattr(report, "ai_analysis", None)
+        if analysis is None or analysis.status != AIAnalysis.Status.DONE:
+            return analysis.get_status_display() if analysis else None
+        label = f"{analysis.suggested_category} · {analysis.confidence:.0%}"
+        if analysis.suggested_category_id != report.category_id:
+            # Flag disagreements so moderators look twice
+            return format_html('<span style="color:#b45309" title="Differs from the reporter">⚠ {}</span>', label)
+        return label
+
+    @admin.action(description="Accept selected reports")
+    def accept_reports(self, request, queryset):
+        changed = review_reports(queryset, Report.ReviewStatus.ACCEPTED, request.user)
+        message = ngettext("%d report accepted.", "%d reports accepted.", changed) % changed
+        self.message_user(request, message, messages.SUCCESS)

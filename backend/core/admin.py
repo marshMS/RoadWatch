@@ -34,8 +34,16 @@ class CategoryAdmin(admin.ModelAdmin):
         return category.incident_count
 
 
+def badge(colour, label):
+    return format_html(
+        '<span style="color:#fff;background:{};padding:2px 8px;border-radius:9px">{}</span>', colour, label
+    )
+
+
 @admin.display(description="Incident", ordering="incident__place_name")
 def incident_link(obj):
+    if obj.incident_id is None:
+        return None
     url = reverse("admin:core_incident_change", args=[obj.incident_id])
     return format_html('<a href="{}">#{} {}</a>', url, obj.incident_id, obj.incident.place_name)
 
@@ -103,11 +111,7 @@ class IncidentAdmin(admin.ModelAdmin):
 
     @admin.display(description="Status", ordering="status")
     def status_badge(self, incident):
-        return format_html(
-            '<span style="color:#fff;background:{};padding:2px 8px;border-radius:9px">{}</span>',
-            STATUS_COLOURS[incident.status],
-            incident.get_status_display(),
-        )
+        return badge(STATUS_COLOURS[incident.status], incident.get_status_display())
 
     @admin.action(description="Mark selected incidents as Confirmed")
     def mark_confirmed(self, request, queryset):
