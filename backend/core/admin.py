@@ -1,5 +1,6 @@
+from django import forms
 from django.contrib import admin, messages
-from django.db import transaction
+from django.db import models, transaction
 from django.db.models import Count
 from django.urls import reverse
 from django.utils.html import format_html
@@ -72,6 +73,7 @@ class RepairRecordInline(admin.TabularInline):
     fields = ["stage", "note", "after_photo", "created_by", "created_at"]
     readonly_fields = ["created_by", "created_at"]
     extra = 0
+    formfield_overrides = {models.TextField: {"widget": forms.Textarea(attrs={"rows": 2, "cols": 60})}}
 
 
 @admin.register(Incident)
