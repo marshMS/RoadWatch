@@ -160,7 +160,7 @@
       });
       draw();
       if (incidents.length) {
-        map.fitBounds(L.featureGroup(incidents).getBounds(), { padding: [32, 32], maxZoom: 15 });
+        map.fitBounds(L.featureGroup(incidents).getBounds(), { padding: [32, 32], maxZoom: 15, animate: false });
       }
       // Incidents stay on top of the smaller report dots
       reportLayer.on("add", () => incidentLayer.eachLayer((marker) => marker.bringToFront()));
@@ -203,7 +203,7 @@
 
     style();
     restyleOnThemeChange(style);
-    map.fitBounds(L.featureGroup([incident, ...markers]).getBounds(), { padding: [32, 32], maxZoom: 16 });
+    map.fitBounds(L.featureGroup([incident, ...markers]).getBounds(), { padding: [32, 32], maxZoom: 17, animate: false });
   }
 
   /* Shared ---------------------------------------------------------------- */

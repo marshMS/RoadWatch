@@ -101,6 +101,38 @@ class IncidentAdmin(admin.ModelAdmin):
         # Incidents are created by merging reports, never by hand
         return False
 
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        incident = self.get_object(request, object_id)
+        if incident is not None:
+            extra_context = {**(extra_context or {}), "map_points": self._map_points(incident)}
+        return super().change_view(request, object_id, form_url, extra_context)
+
+    @staticmethod
+    def _map_points(incident):
+        """The incident and where each of its reports was taken, for the page's mini map."""
+        return {
+            "incident": {
+                "lat": incident.latitude,
+                "lng": incident.longitude,
+                "status": incident.status,
+                "severity": incident.severity,
+                "place": incident.place_name,
+            },
+            "reports": [
+                {
+                    "lat": report.latitude,
+                    "lng": report.longitude,
+                    "reference": f"R-{report.pk}",
+                    "category_name": report.category.name,
+                    "review_label": report.get_review_status_display(),
+                    "photo": report.photo.url,
+                    "created_at": report.created_at.isoformat(),
+                    "url": reverse("admin:reports_report_change", args=[report.pk]),
+                }
+                for report in incident.reports.select_related("category")
+            ],
+        }
+
     def save_model(self, request, obj, form, change):
         if change and "status" in form.changed_data:
             StatusHistory.objects.create(

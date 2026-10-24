@@ -1,0 +1,15 @@
+{% extends "admin/change_form.html" %}
+
+{% block extrahead %}{{ block.super }}{% if map_points %}{% include "admin/rw/leaflet_assets.html" %}{% endif %}{% endblock %}
+
+{% block after_field_sets %}{{ block.super }}
+{% if map_points %}
+  <fieldset class="module">
+    <h2>On the map</h2>
+    <div id="rw-incident-map" class="rw-incident-map" data-points-id="incident-map-data"
+         role="region" aria-label="Map of this incident and its reports"></div>
+    <p class="help">The large dot is the incident. Small dots are its {{ map_points.reports|length }} report{{ map_points.reports|length|pluralize }}, where each photo was taken.</p>
+  </fieldset>
+  {{ map_points|json_script:"incident-map-data" }}
+{% endif %}
+{% endblock %}
