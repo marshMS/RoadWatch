@@ -1,0 +1,29 @@
+<section class="rw-card rw-status">
+  <h2>Incidents by status</h2>
+  <figure class="rw-donut">
+    <svg viewBox="0 0 160 160" role="img" aria-label="{{ data.incident_total }} incidents by status">
+      <circle class="rw-donut-track" cx="80" cy="80" r="{{ data.status_chart.radius }}"/>
+      {% for segment in data.status_chart.segments %}
+        <circle class="rw-donut-segment rw-status--{{ segment.status }}" cx="80" cy="80" r="{{ data.status_chart.radius }}"
+                stroke-dasharray="{{ segment.dasharray }}" stroke-dashoffset="{{ segment.dashoffset }}"
+                transform="rotate(-90 80 80)" tabindex="0">
+          <title>{{ segment.label }}: {{ segment.count }} ({{ segment.percent }}%)</title>
+        </circle>
+      {% endfor %}
+    </svg>
+    <figcaption>
+      <span class="rw-donut-value">{{ data.incident_total }}</span>
+      <span class="rw-donut-label">incidents</span>
+    </figcaption>
+  </figure>
+  <ul class="rw-legend">
+    {% for row in data.status_breakdown %}
+      <li>
+        <span class="rw-swatch rw-status--{{ row.status }}" aria-hidden="true"></span>
+        <a href="{% url 'admin:core_incident_changelist' %}?status__exact={{ row.status }}">{{ row.label }}</a>
+        <span class="rw-legend-count">{{ row.count }}</span>
+        <span class="rw-legend-share">{{ row.percent }}%</span>
+      </li>
+    {% endfor %}
+  </ul>
+</section>

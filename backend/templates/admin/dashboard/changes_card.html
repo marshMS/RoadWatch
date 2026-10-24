@@ -1,0 +1,25 @@
+{% load humanize %}
+<section class="rw-card">
+  <div class="rw-card-head">
+    <h2>Recent status changes</h2>
+    <a href="{% url 'admin:core_statushistory_changelist' %}">All history</a>
+  </div>
+  {% if data.recent_changes %}
+    <ul class="rw-list">
+      {% for change in data.recent_changes %}
+        <li class="rw-row">
+          <span class="rw-row-main">
+            <a class="rw-row-title" href="{% url 'admin:core_incident_change' change.incident_id %}">{{ change.incident.place_name }}</a>
+            <span class="rw-row-meta">
+              {% if change.from_status %}{{ change }}{% else %}New incident{% endif %},
+              {% if change.changed_by %}{{ change.changed_by.get_full_name|default:change.changed_by.username }}{% else %}System{% endif %}
+            </span>
+          </span>
+          <time class="rw-row-meta" datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|naturaltime }}</time>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="rw-empty">No status changes yet.</p>
+  {% endif %}
+</section>

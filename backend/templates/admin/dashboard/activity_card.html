@@ -1,0 +1,43 @@
+{% load humanize %}
+{% with chart=data.activity_chart %}
+<section class="rw-card rw-activity">
+  <div class="rw-card-head">
+    <h2>Reports, last 14 days</h2>
+    <ul class="rw-legend rw-legend--inline" aria-label="Legend">
+      <li><span class="rw-swatch rw-series-0" aria-hidden="true"></span>Submitted</li>
+      <li><span class="rw-swatch rw-series-1" aria-hidden="true"></span>Reviewed</li>
+    </ul>
+  </div>
+  <svg class="rw-columns" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Reports submitted and reviewed per day over the last 14 days">
+    {% for tick in chart.ticks %}
+      <line class="rw-grid-line" x1="{{ chart.left }}" x2="{{ chart.width }}" y1="{{ tick.y }}" y2="{{ tick.y }}"/>
+      <text class="rw-axis" x="{{ chart.left|add:-8 }}" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle">{{ tick.value }}</text>
+    {% endfor %}
+    {% for group in chart.groups %}
+      <g class="rw-column-group" tabindex="0">
+        <title>{{ group.day|date:"D j M" }}: {{ group.submitted }} submitted, {{ group.reviewed }} reviewed</title>
+        {% for bar in group.bars %}<path class="rw-column rw-series-{{ bar.series }}" d="{{ bar.path }}"/>{% endfor %}
+        {% if group.labelled %}
+          <text class="rw-axis" x="{{ group.center }}" y="{{ chart.height|add:-6 }}" text-anchor="middle">{{ group.day|date:"j M" }}</text>
+        {% endif %}
+      </g>
+    {% endfor %}
+  </svg>
+  <details class="rw-table-view">
+    <summary>Show as table</summary>
+    <table>
+      <thead><tr><th scope="col">Day</th><th scope="col">Submitted</th><th scope="col">Reviewed</th></tr></thead>
+      <tbody>
+        {% for group in chart.groups %}
+          <tr class="rw-table-row"><th scope="row">{{ group.day|date:"D j M" }}</th><td>{{ group.submitted }}</td><td>{{ group.reviewed }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+
+  <div class="rw-rates">
+    {% include "admin/dashboard/rate.html" with title="AI agreement" rate=data.ai_agreement ring=data.ai_ring noun="finished check" empty="No finished checks yet" %}
+    {% include "admin/dashboard/rate.html" with title="Acceptance rate" rate=data.acceptance ring=data.acceptance_ring noun="reviewed report" empty="No reviewed reports yet" %}
+  </div>
+</section>
+{% endwith %}

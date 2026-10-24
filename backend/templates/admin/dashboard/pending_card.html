@@ -1,0 +1,25 @@
+{% load humanize %}
+<section class="rw-card">
+  <div class="rw-card-head">
+    <h2>Waiting longest</h2>
+    <a href="{% url 'admin:reports_report_changelist' %}?review_status__exact=pending">Open queue</a>
+  </div>
+  {% if data.oldest_pending %}
+    <ul class="rw-list">
+      {% for report in data.oldest_pending %}
+        <li>
+          <a class="rw-row" href="{% url 'admin:reports_report_change' report.pk %}">
+            <img class="rw-thumb" src="{{ report.photo.url }}" alt="" width="56" height="42" loading="lazy">
+            <span class="rw-row-main">
+              <span class="rw-row-title">R-{{ report.pk }} {{ report.category }}</span>
+              <span class="rw-row-meta">{{ report.incident.place_name|default:"Not linked to an incident" }}</span>
+            </span>
+            <time class="rw-row-meta" datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|naturaltime }}</time>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="rw-empty">No reports waiting. New ones will show up here.</p>
+  {% endif %}
+</section>

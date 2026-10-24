@@ -1,0 +1,20 @@
+<a class="rw-card rw-tile" href="{{ tile.url }}" title="{{ tile.trend.current }} in the last 7 days, {{ tile.trend.previous }} the week before">
+  <span class="rw-tile-label">{{ tile.label }}</span>
+  <span class="rw-tile-value">{{ tile.trend.current }}</span>
+  <span class="rw-tile-note">
+    {% if tile.trend.change is None %}
+      Last 7 days
+    {% else %}
+      <span class="rw-delta rw-delta--{{ tile.tone }}">{% if tile.trend.change > 0 %}&#9650; {% elif tile.trend.change < 0 %}&#9660; {% endif %}{{ tile.magnitude }}%</span>
+      vs prior week
+    {% endif %}
+  </span>
+  <svg class="rw-spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+    {% if tile.sparkline %}
+      <path class="rw-spark-area" d="{{ tile.sparkline.area }}"/>
+      <path class="rw-spark-line" d="{{ tile.sparkline.line }}"/>
+    {% else %}
+      {% for path in tile.columns %}<path class="rw-spark-column" d="{{ path }}"/>{% endfor %}
+    {% endif %}
+  </svg>
+</a>
