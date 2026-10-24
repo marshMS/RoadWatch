@@ -16,7 +16,7 @@ STATUS_COLOURS = {
     Incident.Status.UNCONFIRMED: "#b45309",
     Incident.Status.CONFIRMED: "#1d4ed8",
     Incident.Status.RESOLVED: "#15803d",
-    Incident.Status.EXPIRED: "#6b7280",
+    Incident.Status.EXPIRED: "#7c3aed",
 }
 
 
