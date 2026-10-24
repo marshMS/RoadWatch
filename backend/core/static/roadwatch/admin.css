@@ -1,0 +1,223 @@
+/*
+  RoadWatch theme for the Django admin.
+  Redefines Django's own theme variables, so light/auto/dark keep working.
+  Navy and blue come from the RoadWatch Dhaka app visuals.
+*/
+
+html[data-theme="light"],
+:root {
+    --primary: #143a5c;
+    --secondary: #143a5c;
+    --accent: #f8fafc;
+    --primary-fg: #f8fafc;
+
+    --body-fg: #1e293b;
+    --body-bg: #f8fafc;
+    --body-quiet-color: #5b6b80;
+    --body-medium-color: #334155;
+    --body-loud-color: #0f172a;
+
+    --header-color: #b8c6d6;
+    --header-branding-color: #f8fafc;
+    --header-bg: #143a5c;
+    --header-link-color: #dbe4ee;
+
+    --breadcrumbs-fg: #5b6b80;
+    --breadcrumbs-link-fg: #1d5fbf;
+    --breadcrumbs-bg: #eef2f6;
+
+    --link-fg: #1d5fbf;
+    --link-hover-color: #143a5c;
+    --link-selected-fg: #143a5c;
+
+    --hairline-color: #e2e8f0;
+    --border-color: #cbd5e1;
+    --error-fg: #b42318;
+
+    --message-info-bg: #e8f1fd;
+    --message-success-bg: #e7f6ec;
+    --message-warning-bg: #fdf6e3;
+    --message-error-bg: #fdecea;
+
+    --darkened-bg: #f1f5f9;
+    --selected-bg: #e2e8f0;
+    --selected-row: #eaf2fd;
+
+    --button-fg: #f8fafc;
+    --button-bg: #1d5fbf;
+    --button-hover-bg: #174c99;
+    --default-button-bg: #143a5c;
+    --default-button-hover-bg: #0f2c46;
+    --close-button-bg: #64748b;
+    --close-button-hover-bg: #475569;
+    --delete-button-bg: #b42318;
+    --delete-button-hover-bg: #912018;
+
+    --rw-radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --primary: #0f2a42;
+        --secondary: #0f2a42;
+        --primary-fg: #e2e8f0;
+
+        --body-fg: #e2e8f0;
+        --body-bg: #0b1220;
+        --body-quiet-color: #94a3b8;
+        --body-medium-color: #cbd5e1;
+        --body-loud-color: #f8fafc;
+
+        --header-bg: #0f2a42;
+        --header-color: #94a3b8;
+        --header-link-color: #cbd5e1;
+
+        --breadcrumbs-fg: #94a3b8;
+        --breadcrumbs-link-fg: #7fb0ff;
+        --breadcrumbs-bg: #111a2b;
+
+        --link-fg: #7fb0ff;
+        --link-hover-color: #b3d0ff;
+        --link-selected-fg: #b3d0ff;
+
+        --hairline-color: #1e293b;
+        --border-color: #334155;
+        --error-fg: #f97066;
+
+        --message-info-bg: #12304f;
+        --message-success-bg: #0f3d24;
+        --message-warning-bg: #3d2e0b;
+        --message-error-bg: #4a1414;
+
+        --darkened-bg: #111a2b;
+        --selected-bg: #1e293b;
+        --selected-row: #13284a;
+
+        --button-bg: #2563c9;
+        --button-hover-bg: #2f74d8;
+        --default-button-bg: #2f74d8;
+        --default-button-hover-bg: #3d82e3;
+        --close-button-bg: #334155;
+        --close-button-hover-bg: #475569;
+    }
+}
+
+html[data-theme="dark"] {
+    --primary: #0f2a42;
+    --secondary: #0f2a42;
+    --primary-fg: #e2e8f0;
+
+    --body-fg: #e2e8f0;
+    --body-bg: #0b1220;
+    --body-quiet-color: #94a3b8;
+    --body-medium-color: #cbd5e1;
+    --body-loud-color: #f8fafc;
+
+    --header-bg: #0f2a42;
+    --header-color: #94a3b8;
+    --header-link-color: #cbd5e1;
+
+    --breadcrumbs-fg: #94a3b8;
+    --breadcrumbs-link-fg: #7fb0ff;
+    --breadcrumbs-bg: #111a2b;
+
+    --link-fg: #7fb0ff;
+    --link-hover-color: #b3d0ff;
+    --link-selected-fg: #b3d0ff;
+
+    --hairline-color: #1e293b;
+    --border-color: #334155;
+    --error-fg: #f97066;
+
+    --message-info-bg: #12304f;
+    --message-success-bg: #0f3d24;
+    --message-warning-bg: #3d2e0b;
+    --message-error-bg: #4a1414;
+
+    --darkened-bg: #111a2b;
+    --selected-bg: #1e293b;
+    --selected-row: #13284a;
+
+    --button-bg: #2563c9;
+    --button-hover-bg: #2f74d8;
+    --default-button-bg: #2f74d8;
+    --default-button-hover-bg: #3d82e3;
+    --close-button-bg: #334155;
+    --close-button-hover-bg: #475569;
+}
+
+/* Header and breadcrumbs: quieter, tighter */
+
+#header {
+    padding: 14px 32px;
+}
+
+#site-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+ol.breadcrumbs {
+    padding: 10px 32px;
+    border-bottom: 1px solid var(--hairline-color);
+}
+
+/* Module headers read as section titles, not coloured bars */
+
+.module h2,
+.module caption,
+.inline-group h2 {
+    padding: 10px 12px;
+    background: var(--darkened-bg);
+    color: var(--body-medium-color);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    border-bottom: 1px solid var(--hairline-color);
+}
+
+.module caption a:link,
+.module caption a:visited {
+    color: var(--body-loud-color);
+}
+
+/* One radius for every control */
+
+.button,
+input[type="submit"],
+input[type="button"],
+.submit-row input,
+a.button,
+.object-tools a,
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+input[type="url"],
+select,
+textarea {
+    border-radius: var(--rw-radius);
+}
+
+td,
+th {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    a,
+    .button,
+    input[type="submit"] {
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+}
+
+@media (max-width: 767px) {
+    #header,
+    ol.breadcrumbs {
+        padding-inline: 16px;
+    }
+}

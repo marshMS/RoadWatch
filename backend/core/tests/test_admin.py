@@ -101,6 +101,14 @@ class AdminAccessTests(AdminTestBase):
         response = self.client.get(ADMIN_URL)
         self.assertContains(response, "RoadWatch Dhaka")
 
+    def test_every_admin_page_loads_the_roadwatch_theme(self):
+        for url in (ADMIN_URL, INCIDENT_URL, f"{INCIDENT_URL}{self.a.id}/change/"):
+            self.assertContains(self.client.get(url), "roadwatch/admin.css")
+
+    def test_login_page_uses_the_theme_too(self):
+        self.client.logout()
+        self.assertContains(self.client.get("/admin/login/"), "roadwatch/admin.css")
+
     def test_index_lists_categories_and_incidents(self):
         response = self.client.get(ADMIN_URL)
         self.assertContains(response, CATEGORY_URL)
