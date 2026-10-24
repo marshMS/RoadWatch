@@ -105,3 +105,43 @@ class AcceptReportsTests(ReportAdminTestBase):
     def test_accept_skips_already_reviewed_reports(self):
         response = self.run_action("accept_reports", self.old_pending, self.accepted)
         self.assertContains(response, "1 report accepted.")
+
+
+class RejectReportsTests(ReportAdminTestBase):
+
+    def test_first_step_asks_for_a_note_without_changing_anything(self):
+        response = self.run_action("reject_reports", self.old_pending)
+        self.assertTemplateUsed(response, "admin/reports/report/reject_reports.html")
+        self.assertEqual(list(response.context["reports"]), [self.old_pending])
+        self.assertEqual(self.status_of(self.old_pending), Status.PENDING)
+
+    def test_confirming_rejects_with_the_note(self):
+        response = self.run_action(
+            "reject_reports", self.old_pending, confirm="yes", note="The photo is too dark to see the road."
+        )
+        self.assertContains(response, "1 report rejected.")
+        self.old_pending.refresh_from_db()
+        self.assertEqual(self.old_pending.review_status, Status.REJECTED)
+        self.assertEqual(self.old_pending.moderator_note, "The photo is too dark to see the road.")
+        self.assertEqual(self.old_pending.reviewed_by, self.moderator)
+
+    def test_a_note_is_required(self):
+        response = self.run_action("reject_reports", self.old_pending, confirm="yes", note="  ")
+        self.assertTrue(response.context["form"].errors)
+        self.assertEqual(self.status_of(self.old_pending), Status.PENDING)
+
+    def test_rejecting_lowers_the_incident_report_count(self):
+        self.incident.report_count = 3
+        self.incident.save()
+        self.run_action("reject_reports", self.old_pending, confirm="yes", note="Duplicate report.")
+        self.incident.refresh_from_db()
+        self.assertEqual(self.incident.report_count, 2)
+
+    def test_already_reviewed_reports_are_not_offered(self):
+        response = self.run_action("reject_reports", self.old_pending, self.accepted)
+        self.assertEqual(list(response.context["reports"]), [self.old_pending])
+
+    def test_nothing_pending_shows_a_warning(self):
+        response = self.run_action("reject_reports", self.accepted)
+        self.assertContains(response, "No pending reports selected.")
+        self.assertEqual(self.status_of(self.accepted), Status.ACCEPTED)

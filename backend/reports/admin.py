@@ -1,9 +1,11 @@
 from django.contrib import admin, messages
 from django.db.models import Case, Value, When
+from django.template.response import TemplateResponse
 from django.utils.html import format_html
 from django.utils.translation import ngettext
 
 from core.admin import badge, incident_link
+from reports.forms import RejectReportsForm
 from reports.models import AIAnalysis, Report
 from reports.services import review_reports
 
@@ -28,7 +30,7 @@ class ReportAdmin(admin.ModelAdmin):
     list_select_related = ["category", "incident", "user", "ai_analysis__suggested_category"]
     search_fields = ["description", "user__first_name", "user__last_name", "user__username", "incident__place_name"]
     autocomplete_fields = ["incident"]
-    actions = ["accept_reports"]
+    actions = ["accept_reports", "reject_reports"]
 
     readonly_fields = [*EVIDENCE_FIELDS, "review_status", "reviewed_by", "reviewed_at"]
     fieldsets = [
@@ -82,3 +84,26 @@ class ReportAdmin(admin.ModelAdmin):
         changed = review_reports(queryset, Report.ReviewStatus.ACCEPTED, request.user)
         message = ngettext("%d report accepted.", "%d reports accepted.", changed) % changed
         self.message_user(request, message, messages.SUCCESS)
+
+    @admin.action(description="Reject selected reports…")
+    def reject_reports(self, request, queryset):
+        pending = queryset.filter(review_status=Report.ReviewStatus.PENDING)
+        if not pending.exists():
+            self.message_user(request, "No pending reports selected.", messages.WARNING)
+            return None
+
+        # First visit shows the note form; the confirmed submit carries "confirm"
+        form = RejectReportsForm(request.POST if "confirm" in request.POST else None)
+        if form.is_valid():
+            changed = review_reports(pending, Report.ReviewStatus.REJECTED, request.user, form.cleaned_data["note"])
+            message = ngettext("%d report rejected.", "%d reports rejected.", changed) % changed
+            self.message_user(request, message, messages.SUCCESS)
+            return None
+
+        return TemplateResponse(request, "admin/reports/report/reject_reports.html", {
+            **self.admin_site.each_context(request),
+            "title": "Reject reports",
+            "opts": self.opts,
+            "reports": pending.select_related("category", "incident"),
+            "form": form,
+        })
