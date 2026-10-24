@@ -1,10 +1,11 @@
 from django.contrib import admin, messages
 from django.db import transaction
 from django.db.models import Count
+from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import ngettext
 
-from core.models import Category, Incident, StatusHistory
+from core.models import Category, Incident, RepairRecord, StatusHistory
 
 admin.site.site_header = "RoadWatch Dhaka moderation"
 admin.site.site_title = "RoadWatch Dhaka admin"
@@ -33,6 +34,31 @@ class CategoryAdmin(admin.ModelAdmin):
         return category.incident_count
 
 
+@admin.display(description="Incident", ordering="incident__place_name")
+def incident_link(obj):
+    url = reverse("admin:core_incident_change", args=[obj.incident_id])
+    return format_html('<a href="{}">#{} {}</a>', url, obj.incident_id, obj.incident.place_name)
+
+
+class StatusHistoryInline(admin.TabularInline):
+    model = StatusHistory
+    fields = ["created_at", "from_status", "to_status", "changed_by", "note"]
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        # Written by status changes, never typed in
+        return False
+
+
+class RepairRecordInline(admin.TabularInline):
+    model = RepairRecord
+    fields = ["stage", "note", "after_photo", "created_by", "created_at"]
+    readonly_fields = ["created_by", "created_at"]
+    extra = 0
+
+
 @admin.register(Incident)
 class IncidentAdmin(admin.ModelAdmin):
     list_display = [
@@ -44,6 +70,7 @@ class IncidentAdmin(admin.ModelAdmin):
     search_fields = ["place_name", "category__name"]
     date_hierarchy = "last_seen"
     actions = ["mark_confirmed", "mark_resolved", "mark_expired"]
+    inlines = [StatusHistoryInline, RepairRecordInline]
 
     # Activity fields are driven by incoming reports, not by moderators
     readonly_fields = ["report_count", "first_seen", "last_seen"]
@@ -66,6 +93,13 @@ class IncidentAdmin(admin.ModelAdmin):
                 changed_by=request.user,
             )
         super().save_model(request, obj, form, change)
+
+    def save_formset(self, request, form, formset, change):
+        if formset.model is RepairRecord:
+            for record_form in formset.extra_forms:
+                if record_form.has_changed():
+                    record_form.instance.created_by = request.user
+        super().save_formset(request, form, formset, change)
 
     @admin.display(description="Status", ordering="status")
     def status_badge(self, incident):
@@ -102,3 +136,40 @@ class IncidentAdmin(admin.ModelAdmin):
             changed,
         ) % {"count": changed, "status": status.label}
         self.message_user(request, message, messages.SUCCESS)
+
+
+@admin.register(StatusHistory)
+class StatusHistoryAdmin(admin.ModelAdmin):
+    list_display = ["created_at", incident_link, "change", "changed_by", "note"]
+    list_filter = ["to_status", "created_at"]
+    list_select_related = ["incident", "changed_by"]
+    search_fields = ["incident__place_name", "note"]
+
+    # An audit trail: read-only for everyone
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Change")
+    def change(self, entry):
+        return str(entry)
+
+
+@admin.register(RepairRecord)
+class RepairRecordAdmin(admin.ModelAdmin):
+    list_display = ["created_at", incident_link, "stage", "note", "created_by"]
+    list_filter = ["stage", "created_at"]
+    list_select_related = ["incident", "created_by"]
+    search_fields = ["incident__place_name", "note"]
+    autocomplete_fields = ["incident"]
+    readonly_fields = ["created_by", "created_at"]
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)

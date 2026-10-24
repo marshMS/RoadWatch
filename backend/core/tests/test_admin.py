@@ -1,14 +1,17 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.db.models.fields.files import FieldFile
 from django.test import TestCase
 from django.utils import timezone
 
-from core.models import Category, Incident, StatusHistory
+from core.models import Category, Incident, RepairRecord, StatusHistory
 
 ADMIN_URL = "/admin/"
 CATEGORY_URL = "/admin/core/category/"
 INCIDENT_URL = "/admin/core/incident/"
+HISTORY_URL = "/admin/core/statushistory/"
+REPAIR_URL = "/admin/core/repairrecord/"
 
 
 class AdminTestBase(TestCase):
@@ -67,7 +70,8 @@ class AdminTestBase(TestCase):
         for form in forms:
             for name, field in form.fields.items():
                 value = form.initial.get(name, field.initial)
-                if value is not None:
+                # Empty file fields are left out, as a browser would
+                if value is not None and not (isinstance(value, FieldFile) and not value):
                     data[form.add_prefix(name)] = getattr(value, "pk", value)
         return data
 
@@ -223,3 +227,82 @@ class IncidentStatusHistoryTests(AdminTestBase):
         data = {**self.change_form_data(url), "place_name": "Notun Bazar U-loop"}
         self.assertEqual(self.client.post(url, data).status_code, 302)
         self.assertFalse(StatusHistory.objects.exists())
+
+
+class IncidentInlineTests(AdminTestBase):
+
+    def setUp(self):
+        super().setUp()
+        self.history = StatusHistory.objects.create(incident=self.b, to_status=Incident.Status.UNCONFIRMED)
+        self.repair = RepairRecord.objects.create(incident=self.b, note="Added to DNCC patching list.")
+        self.url = f"{INCIDENT_URL}{self.b.id}/change/"
+
+    def inline(self, prefix):
+        response = self.client.get(self.url)
+        return next(i for i in response.context["inline_admin_formsets"] if i.formset.prefix == prefix)
+
+    def test_change_page_lists_history_and_repairs(self):
+        self.assertEqual([f.instance for f in self.inline("status_history").formset.forms], [self.history])
+        self.assertEqual([f.instance for f in self.inline("repairs").formset.forms], [self.repair])
+
+    def test_history_inline_is_read_only(self):
+        inline = self.inline("status_history")
+        self.assertFalse(inline.has_add_permission)
+        self.assertFalse(inline.formset.can_delete)
+        # Only the hidden keys remain; nothing is editable
+        self.assertEqual(set(inline.formset.forms[0].fields), {"id", "incident"})
+
+    def test_adding_a_repair_records_who_logged_it(self):
+        data = self.change_form_data(self.url)
+        data.update({
+            "repairs-TOTAL_FORMS": "2",
+            "repairs-1-stage": RepairRecord.Stage.IN_PROGRESS,
+            "repairs-1-note": "DNCC crew on site with bitumen.",
+        })
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        added = self.b.repairs.get(stage=RepairRecord.Stage.IN_PROGRESS)
+        self.assertEqual(added.created_by, self.admin_user)
+        self.repair.refresh_from_db()
+        self.assertIsNone(self.repair.created_by)
+
+
+class StatusHistoryAdminTests(AdminTestBase):
+
+    def setUp(self):
+        super().setUp()
+        self.entry = StatusHistory.objects.create(
+            incident=self.b,
+            from_status=Incident.Status.UNCONFIRMED,
+            to_status=Incident.Status.CONFIRMED,
+            changed_by=self.admin_user,
+        )
+
+    def test_changelist_links_to_the_incident(self):
+        response = self.client.get(HISTORY_URL)
+        self.assertContains(response, f"{INCIDENT_URL}{self.b.id}/change/")
+
+    def test_filter_by_new_status(self):
+        self.assertEqual(self.changelist_ids(HISTORY_URL, "to_status__exact=confirmed"), {self.entry.id})
+        self.assertEqual(self.changelist_ids(HISTORY_URL, "to_status__exact=resolved"), set())
+
+    def test_history_cannot_be_added_or_edited(self):
+        self.assertEqual(self.client.get(f"{HISTORY_URL}add/").status_code, 403)
+        change_url = f"{HISTORY_URL}{self.entry.id}/change/"
+        self.assertEqual(self.client.post(change_url, {"note": "edited"}).status_code, 403)
+
+
+class RepairRecordAdminTests(AdminTestBase):
+
+    def test_filter_by_stage(self):
+        done = RepairRecord.objects.create(incident=self.b, stage=RepairRecord.Stage.DONE)
+        RepairRecord.objects.create(incident=self.c)
+        self.assertEqual(self.changelist_ids(REPAIR_URL, "stage__exact=done"), {done.id})
+
+    def test_adding_a_repair_records_who_logged_it(self):
+        response = self.client.post(f"{REPAIR_URL}add/", {
+            "incident": self.c.id,
+            "stage": RepairRecord.Stage.PLANNED,
+            "note": "WASA notified about the missing cover.",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(RepairRecord.objects.get().created_by, self.admin_user)
