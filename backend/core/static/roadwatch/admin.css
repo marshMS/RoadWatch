@@ -221,3 +221,178 @@ th {
         padding-inline: 16px;
     }
 }
+
+/* Dashboard */
+
+/* Django's dashboard.css pins this to 600px */
+.dashboard #content {
+    width: auto;
+}
+
+.rw-dashboard {
+    display: grid;
+    gap: 28px;
+    max-width: 1280px;
+}
+
+.rw-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--hairline-color);
+    border-radius: var(--rw-radius);
+    overflow: hidden;
+}
+
+.rw-stat {
+    display: grid;
+    gap: 4px;
+    padding: 18px 20px;
+    border-inline-start: 1px solid var(--hairline-color);
+}
+
+.rw-stat:first-child {
+    border-inline-start: none;
+}
+
+.rw-stat:link,
+.rw-stat:visited {
+    color: var(--body-quiet-color);
+}
+
+.rw-stat:hover,
+.rw-stat:focus-visible {
+    background: var(--darkened-bg);
+    text-decoration: none;
+}
+
+.rw-stat-value {
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--body-loud-color);
+}
+
+.rw-stat--due .rw-stat-value {
+    color: var(--link-fg);
+}
+
+.rw-stat-label {
+    font-size: 0.8125rem;
+}
+
+.rw-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.rw-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hairline-color);
+}
+
+.rw-panel-head h2 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--body-loud-color);
+}
+
+.rw-panel-head a {
+    font-size: 0.8125rem;
+}
+
+.rw-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rw-list li {
+    padding: 0;
+    list-style: none;
+}
+
+.rw-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--hairline-color);
+}
+
+a.rw-row:link,
+a.rw-row:visited {
+    color: inherit;
+}
+
+a.rw-row:hover {
+    background: var(--darkened-bg);
+    text-decoration: none;
+}
+
+.rw-thumb {
+    flex: none;
+    width: 56px;
+    height: 42px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.rw-row-main {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.rw-row-title {
+    font-weight: 600;
+    color: var(--body-loud-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rw-row-meta {
+    font-size: 0.8125rem;
+    color: var(--body-quiet-color);
+}
+
+time.rw-row-meta {
+    flex: none;
+    white-space: nowrap;
+}
+
+.rw-empty {
+    padding: 18px 4px;
+    color: var(--body-quiet-color);
+}
+
+.rw-manage .module {
+    margin-bottom: 20px;
+}
+
+@media (max-width: 1023px) {
+    .rw-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rw-stat:nth-child(3) {
+        border-inline-start: none;
+    }
+
+    .rw-stat:nth-child(n + 3) {
+        border-top: 1px solid var(--hairline-color);
+    }
+
+    .rw-panels {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
