@@ -55,6 +55,13 @@ class AdminTestBase(TestCase):
         self.assertEqual(response.status_code, 200)
         return {obj.id for obj in response.context["cl"].result_list}
 
+    def run_action(self, action, *incidents):
+        return self.client.post(
+            INCIDENT_URL,
+            {"action": action, "_selected_action": [i.id for i in incidents]},
+            follow=True,
+        )
+
 
 class AdminAccessTests(AdminTestBase):
 
@@ -133,3 +140,36 @@ class IncidentAdminListTests(AdminTestBase):
     def test_incidents_cannot_be_added_by_hand(self):
         response = self.client.get(f"{INCIDENT_URL}add/")
         self.assertEqual(response.status_code, 403)
+
+
+class IncidentAdminActionTests(AdminTestBase):
+
+    def status_of(self, incident):
+        incident.refresh_from_db()
+        return incident.status
+
+    def test_mark_confirmed(self):
+        self.run_action("mark_confirmed", self.a)
+        self.assertEqual(self.status_of(self.a), Incident.Status.CONFIRMED)
+
+    def test_mark_resolved(self):
+        self.run_action("mark_resolved", self.b, self.c)
+        self.assertEqual(self.status_of(self.b), Incident.Status.RESOLVED)
+        self.assertEqual(self.status_of(self.c), Incident.Status.RESOLVED)
+
+    def test_mark_expired(self):
+        self.run_action("mark_expired", self.a)
+        self.assertEqual(self.status_of(self.a), Incident.Status.EXPIRED)
+
+    def test_action_leaves_unselected_incidents_alone(self):
+        self.run_action("mark_resolved", self.a)
+        self.assertEqual(self.status_of(self.b), Incident.Status.CONFIRMED)
+        self.assertEqual(self.status_of(self.c), Incident.Status.CONFIRMED)
+
+    def test_action_reports_how_many_changed(self):
+        response = self.run_action("mark_resolved", self.b, self.c)
+        self.assertContains(response, "2 incidents marked as Resolved.")
+
+    def test_action_skips_incidents_already_in_that_status(self):
+        response = self.run_action("mark_confirmed", self.a, self.b)
+        self.assertContains(response, "1 incident marked as Confirmed.")

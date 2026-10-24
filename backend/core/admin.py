@@ -1,6 +1,7 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.db.models import Count
 from django.utils.html import format_html
+from django.utils.translation import ngettext
 
 from core.models import Category, Incident
 
@@ -41,6 +42,7 @@ class IncidentAdmin(admin.ModelAdmin):
     list_select_related = ["category"]
     search_fields = ["place_name", "category__name"]
     date_hierarchy = "last_seen"
+    actions = ["mark_confirmed", "mark_resolved", "mark_expired"]
 
     # Activity fields are driven by incoming reports, not by moderators
     readonly_fields = ["report_count", "first_seen", "last_seen"]
@@ -61,3 +63,25 @@ class IncidentAdmin(admin.ModelAdmin):
             STATUS_COLOURS[incident.status],
             incident.get_status_display(),
         )
+
+    @admin.action(description="Mark selected incidents as Confirmed")
+    def mark_confirmed(self, request, queryset):
+        self._set_status(request, queryset, Incident.Status.CONFIRMED)
+
+    @admin.action(description="Mark selected incidents as Resolved")
+    def mark_resolved(self, request, queryset):
+        self._set_status(request, queryset, Incident.Status.RESOLVED)
+
+    @admin.action(description="Mark selected incidents as Expired")
+    def mark_expired(self, request, queryset):
+        self._set_status(request, queryset, Incident.Status.EXPIRED)
+
+    def _set_status(self, request, queryset, status):
+        # Skip rows already in that status so the count reflects real changes
+        changed = queryset.exclude(status=status).update(status=status)
+        message = ngettext(
+            "%(count)d incident marked as %(status)s.",
+            "%(count)d incidents marked as %(status)s.",
+            changed,
+        ) % {"count": changed, "status": status.label}
+        self.message_user(request, message, messages.SUCCESS)
