@@ -1,3 +1,5 @@
 from django.contrib import admin
 
-# Register your models here.
+admin.site.site_header = "RoadWatch Dhaka moderation"
+admin.site.site_title = "RoadWatch Dhaka admin"
+admin.site.index_title = "Moderation dashboard"
