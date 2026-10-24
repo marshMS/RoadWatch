@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
-from core.models import Category, Incident
+from core.models import Category, Incident, StatusHistory
 
 ADMIN_URL = "/admin/"
 CATEGORY_URL = "/admin/core/category/"
@@ -54,6 +54,22 @@ class AdminTestBase(TestCase):
         response = self.client.get(f"{url}?{query}")
         self.assertEqual(response.status_code, 200)
         return {obj.id for obj in response.context["cl"].result_list}
+
+    def change_form_data(self, url):
+        """POST data that re-submits a change form, inlines included, unchanged."""
+        response = self.client.get(url)
+        forms = [response.context["adminform"].form]
+        data = {}
+        for inline in response.context["inline_admin_formsets"]:
+            formset = inline.formset
+            data.update({f"{formset.prefix}-{k}": v for k, v in formset.management_form.initial.items()})
+            forms += formset.initial_forms
+        for form in forms:
+            for name, field in form.fields.items():
+                value = form.initial.get(name, field.initial)
+                if value is not None:
+                    data[form.add_prefix(name)] = getattr(value, "pk", value)
+        return data
 
     def run_action(self, action, *incidents):
         return self.client.post(
@@ -173,3 +189,37 @@ class IncidentAdminActionTests(AdminTestBase):
     def test_action_skips_incidents_already_in_that_status(self):
         response = self.run_action("mark_confirmed", self.a, self.b)
         self.assertContains(response, "1 incident marked as Confirmed.")
+
+
+class IncidentStatusHistoryTests(AdminTestBase):
+
+    def test_bulk_action_records_each_change(self):
+        self.run_action("mark_resolved", self.a, self.b)
+        entries = StatusHistory.objects.order_by("incident_id")
+        self.assertEqual(
+            [(e.incident, e.from_status, e.to_status, e.changed_by) for e in entries],
+            [
+                (self.a, Incident.Status.UNCONFIRMED, Incident.Status.RESOLVED, self.admin_user),
+                (self.b, Incident.Status.CONFIRMED, Incident.Status.RESOLVED, self.admin_user),
+            ],
+        )
+
+    def test_bulk_action_skips_history_for_unchanged_incidents(self):
+        self.run_action("mark_confirmed", self.b)
+        self.assertFalse(StatusHistory.objects.exists())
+
+    def test_editing_status_on_the_form_records_the_change(self):
+        url = f"{INCIDENT_URL}{self.a.id}/change/"
+        data = {**self.change_form_data(url), "status": Incident.Status.CONFIRMED}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        entry = StatusHistory.objects.get()
+        self.assertEqual(
+            (entry.incident, entry.from_status, entry.to_status, entry.changed_by),
+            (self.a, Incident.Status.UNCONFIRMED, Incident.Status.CONFIRMED, self.admin_user),
+        )
+
+    def test_saving_without_a_status_change_records_nothing(self):
+        url = f"{INCIDENT_URL}{self.a.id}/change/"
+        data = {**self.change_form_data(url), "place_name": "Notun Bazar U-loop"}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertFalse(StatusHistory.objects.exists())

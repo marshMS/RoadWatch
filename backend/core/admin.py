@@ -1,9 +1,10 @@
 from django.contrib import admin, messages
+from django.db import transaction
 from django.db.models import Count
 from django.utils.html import format_html
 from django.utils.translation import ngettext
 
-from core.models import Category, Incident
+from core.models import Category, Incident, StatusHistory
 
 admin.site.site_header = "RoadWatch Dhaka moderation"
 admin.site.site_title = "RoadWatch Dhaka admin"
@@ -56,6 +57,16 @@ class IncidentAdmin(admin.ModelAdmin):
         # Incidents are created by merging reports, never by hand
         return False
 
+    def save_model(self, request, obj, form, change):
+        if change and "status" in form.changed_data:
+            StatusHistory.objects.create(
+                incident=obj,
+                from_status=form.initial["status"],
+                to_status=obj.status,
+                changed_by=request.user,
+            )
+        super().save_model(request, obj, form, change)
+
     @admin.display(description="Status", ordering="status")
     def status_badge(self, incident):
         return format_html(
@@ -76,9 +87,15 @@ class IncidentAdmin(admin.ModelAdmin):
     def mark_expired(self, request, queryset):
         self._set_status(request, queryset, Incident.Status.EXPIRED)
 
+    @transaction.atomic
     def _set_status(self, request, queryset, status):
-        # Skip rows already in that status so the count reflects real changes
-        changed = queryset.exclude(status=status).update(status=status)
+        # Skip rows already in that status so the count and history reflect real changes
+        rows = list(queryset.exclude(status=status).values_list("pk", "status"))
+        StatusHistory.objects.bulk_create(
+            StatusHistory(incident_id=pk, from_status=old, to_status=status, changed_by=request.user)
+            for pk, old in rows
+        )
+        changed = Incident.objects.filter(pk__in=[pk for pk, _ in rows]).update(status=status)
         message = ngettext(
             "%(count)d incident marked as %(status)s.",
             "%(count)d incidents marked as %(status)s.",
