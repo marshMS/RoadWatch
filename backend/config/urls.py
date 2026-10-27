@@ -18,10 +18,12 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
+from django.views.generic import RedirectView
 
 from reports.admin_views import moderation_map
 
 urlpatterns = [
+    path('', RedirectView.as_view(pattern_name='admin:index')),
     # Before admin.site.urls, which would read "map" as an app name
     path('admin/map/', admin.site.admin_view(moderation_map), name='moderation_map'),
     path('admin/', admin.site.urls),

@@ -131,6 +131,11 @@ class AdminAccessTests(AdminTestBase):
             self.assertNotContains(response, "Authentication and Authorization")
             self.assertNotContains(response, "/admin/auth/")
 
+    def test_home_address_redirects_to_the_admin(self):
+        self.client.logout()
+        response = self.client.get("/")
+        self.assertRedirects(response, ADMIN_URL, fetch_redirect_response=False)
+
     def test_site_is_branded(self):
         response = self.client.get(ADMIN_URL)
         self.assertContains(response, "RoadWatch Dhaka")
