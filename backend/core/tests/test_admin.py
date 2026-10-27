@@ -121,6 +121,16 @@ class AdminAccessTests(AdminTestBase):
         )
         self.assertRedirects(response, ADMIN_URL, fetch_redirect_response=False)
 
+    def test_users_and_groups_are_not_in_the_admin(self):
+        for url in ("/admin/auth/user/", "/admin/auth/group/", "/admin/auth/"):
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+
+    def test_sidebar_and_dashboard_do_not_list_authentication(self):
+        for url in (ADMIN_URL, INCIDENT_URL):
+            response = self.client.get(url)
+            self.assertNotContains(response, "Authentication and Authorization")
+            self.assertNotContains(response, "/admin/auth/")
+
     def test_site_is_branded(self):
         response = self.client.get(ADMIN_URL)
         self.assertContains(response, "RoadWatch Dhaka")
