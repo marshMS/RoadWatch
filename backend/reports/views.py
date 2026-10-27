@@ -1,4 +1,3 @@
-from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -6,13 +5,14 @@ from rest_framework.views import APIView
 from core.models import Incident
 from reports.dashboard import build_dashboard
 from reports.models import Report
+from reports.permissions import IsAdministrator
 from reports.serializers import DashboardSerializer, IncidentFeatureSerializer, ReportFeatureSerializer
 
 
 class ModerationDashboardView(APIView):
-    """The admin dashboard's numbers as JSON, for staff on mobile."""
+    """The admin dashboard's numbers as JSON, for administrators on mobile."""
 
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdministrator]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "moderation"
 
@@ -22,9 +22,9 @@ class ModerationDashboardView(APIView):
 
 
 class ModerationMapView(APIView):
-    """Every incident and report as one GeoJSON collection, for the staff map."""
+    """Every incident and report as one GeoJSON collection, for the administrator map."""
 
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdministrator]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "moderation"
 

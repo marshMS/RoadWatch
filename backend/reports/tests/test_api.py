@@ -19,9 +19,12 @@ class DashboardAccessTests(ReportAdminTestBase):
         self.client.force_login(self.citizen)
         self.assertEqual(self.client.get(URL).status_code, 403)
 
-    def test_staff_who_are_not_superusers_can_read_it(self):
+    def test_staff_who_are_not_administrators_are_refused(self):
         staff = get_user_model().objects.create_user(username="arif", password="test-pass-123", is_staff=True)
         self.client.force_login(staff)
+        self.assertEqual(self.client.get(URL).status_code, 403)
+
+    def test_administrators_can_read_it(self):
         self.assertEqual(self.client.get(URL).status_code, 200)
 
     def test_read_only(self):

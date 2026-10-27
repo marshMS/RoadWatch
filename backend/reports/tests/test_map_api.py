@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -16,6 +17,11 @@ class MapAccessTests(ReportAdminTestBase):
 
     def test_citizens_are_refused(self):
         self.client.force_login(self.citizen)
+        self.assertEqual(self.client.get(URL).status_code, 403)
+
+    def test_staff_who_are_not_administrators_are_refused(self):
+        staff = get_user_model().objects.create_user(username="arif", password="test-pass-123", is_staff=True)
+        self.client.force_login(staff)
         self.assertEqual(self.client.get(URL).status_code, 403)
 
 

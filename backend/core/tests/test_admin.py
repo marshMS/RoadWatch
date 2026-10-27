@@ -97,6 +97,30 @@ class AdminAccessTests(AdminTestBase):
         response = self.client.get(ADMIN_URL)
         self.assertEqual(response.status_code, 302)
 
+    def test_staff_who_are_not_administrators_are_refused(self):
+        staff = get_user_model().objects.create_user(username="helper", password="test-pass-123", is_staff=True)
+        self.client.force_login(staff)
+        for url in (ADMIN_URL, INCIDENT_URL, "/admin/map/"):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302, url)
+            self.assertIn("/admin/login/", response["Location"], url)
+
+    def test_staff_who_are_not_administrators_cannot_sign_in(self):
+        get_user_model().objects.create_user(username="helper", password="test-pass-123", is_staff=True)
+        self.client.logout()
+        response = self.client.post(
+            "/admin/login/", {"username": "helper", "password": "test-pass-123", "next": ADMIN_URL}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Only administrators can sign in here.")
+
+    def test_administrators_can_sign_in(self):
+        self.client.logout()
+        response = self.client.post(
+            "/admin/login/", {"username": "moderator", "password": "test-pass-123", "next": ADMIN_URL}
+        )
+        self.assertRedirects(response, ADMIN_URL, fetch_redirect_response=False)
+
     def test_site_is_branded(self):
         response = self.client.get(ADMIN_URL)
         self.assertContains(response, "RoadWatch Dhaka")
