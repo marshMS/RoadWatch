@@ -121,10 +121,12 @@ class AdminAccessTests(AdminTestBase):
         )
         self.assertRedirects(response, ADMIN_URL, fetch_redirect_response=False)
 
-    def test_users_and_groups_are_in_the_admin(self):
-        self.assertContains(self.client.get(ADMIN_URL), "Authentication and Authorization")
-        for url in ("/admin/auth/user/", "/admin/auth/group/"):
-            self.assertEqual(self.client.get(url).status_code, 200, url)
+    def test_users_are_in_the_admin_but_groups_are_not(self):
+        response = self.client.get(ADMIN_URL)
+        self.assertContains(response, "/admin/auth/user/")
+        self.assertNotContains(response, "/admin/auth/group/")
+        self.assertEqual(self.client.get("/admin/auth/user/").status_code, 200)
+        self.assertEqual(self.client.get("/admin/auth/group/").status_code, 404)
 
     def test_home_address_redirects_to_the_admin(self):
         self.client.logout()

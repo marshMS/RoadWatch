@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import admin, messages
+from django.contrib.auth.models import Group
 from django.db import models, transaction
 from django.db.models import Count
 from django.urls import reverse
@@ -11,6 +12,14 @@ from core.models import Category, Incident, RepairRecord, StatusHistory
 admin.site.site_header = "RoadWatch Dhaka moderation"
 admin.site.site_title = "RoadWatch Dhaka admin"
 admin.site.index_title = "Moderation dashboard"
+
+# Groups stay hidden: there is a single administrator role for now
+if admin.site.is_registered(Group):
+    admin.site.unregister(Group)
+
+# Groups stay hidden: there is a single administrator role for now
+if admin.site.is_registered(Group):
+    admin.site.unregister(Group)
 
 STATUS_COLOURS = {
     Incident.Status.UNCONFIRMED: "#b45309",
