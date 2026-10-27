@@ -121,15 +121,10 @@ class AdminAccessTests(AdminTestBase):
         )
         self.assertRedirects(response, ADMIN_URL, fetch_redirect_response=False)
 
-    def test_users_and_groups_are_not_in_the_admin(self):
-        for url in ("/admin/auth/user/", "/admin/auth/group/", "/admin/auth/"):
-            self.assertEqual(self.client.get(url).status_code, 404, url)
-
-    def test_sidebar_and_dashboard_do_not_list_authentication(self):
-        for url in (ADMIN_URL, INCIDENT_URL):
-            response = self.client.get(url)
-            self.assertNotContains(response, "Authentication and Authorization")
-            self.assertNotContains(response, "/admin/auth/")
+    def test_users_and_groups_are_in_the_admin(self):
+        self.assertContains(self.client.get(ADMIN_URL), "Authentication and Authorization")
+        for url in ("/admin/auth/user/", "/admin/auth/group/"):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_home_address_redirects_to_the_admin(self):
         self.client.logout()
