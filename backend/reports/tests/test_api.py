@@ -11,9 +11,9 @@ URL = "/api/moderation/dashboard/"
 
 class DashboardAccessTests(ReportAdminTestBase):
 
-    def test_anonymous_users_are_asked_to_sign_in(self):
+    def test_anonymous_users_are_refused(self):
         self.client.logout()
-        self.assertEqual(self.client.get(URL).status_code, 401)
+        self.assertEqual(self.client.get(URL).status_code, 403)
 
     def test_citizens_are_refused(self):
         self.client.force_login(self.citizen)

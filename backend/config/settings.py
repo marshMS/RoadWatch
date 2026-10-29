@@ -10,7 +10,6 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
-import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -26,9 +25,7 @@ SECRET_KEY = 'django-insecure-^j%4)(srhybq!gp7tj6p-k%-wiby42ghls&vkfc3dzotf=k6@r
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-# Extra addresses, comma-separated, e.g. ALLOWED_HOSTS=192.168.0.94 so a phone on the same Wi-Fi can connect.
-# Localhost stays allowed either way: setting ALLOWED_HOSTS would otherwise switch off Django's DEBUG default.
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', *(host for host in os.environ.get('ALLOWED_HOSTS', '').split(',') if host)]
+ALLOWED_HOSTS = []
 
 
 # Application definition
@@ -45,7 +42,6 @@ INSTALLED_APPS = [
     'core',
     'reports',
     'rest_framework',
-    'rest_framework.authtoken',
     'django_filters',
 ]
 
@@ -91,14 +87,8 @@ DATABASES = {
 
 
 REST_FRAMEWORK = {
-    # Mobile apps send "Authorization: Token <key>"; the admin site keeps using its session
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
-    ],
     'DEFAULT_THROTTLE_RATES': {
         'moderation': '120/minute',
-        'login': '10/minute',
     },
 }
 

@@ -125,8 +125,3 @@ class ReportFeatureSerializer(PointFeatureSerializer):
 
     def get_admin_url(self, report):
         return reverse("admin:reports_report_change", args=[report.pk])
-
-
-class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField()
-    password = serializers.CharField(write_only=True, trim_whitespace=False)
