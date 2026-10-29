@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 
-import { parseApiError } from '@/api/errors';
 import SignupForm, { type SignupErrors, type SignupValues } from '@/components/signup/SignupForm';
 import AuthLayout from '@/components/ui/AuthLayout';
 import AuthSwitchLink from '@/components/ui/AuthSwitchLink';
@@ -10,7 +10,6 @@ import { useAuth } from '@/context/AuthContext';
 import { compactErrors, validateBdPhone, validateEmail, validatePassword } from '@/utils/validation';
 
 const EMPTY_VALUES: SignupValues = { full_name: '', email: '', phone: '', password: '', re_password: '' };
-const FIELDS = Object.keys(EMPTY_VALUES) as (keyof SignupValues)[];
 
 function validate(values: SignupValues): SignupErrors {
   return compactErrors<keyof SignupValues>({
@@ -55,17 +54,10 @@ export default function SignupScreen() {
     try {
       await register({ ...values, full_name: values.full_name.trim(), phone: values.phone.trim() });
     } catch (error) {
-      const apiError = parseApiError(error);
-      const serverErrors: SignupErrors = {};
-      const otherMessages: string[] = [];
-      for (const [field, message] of Object.entries(apiError.fieldErrors)) {
-        if ((FIELDS as string[]).includes(field)) serverErrors[field as keyof SignupValues] = message;
-        else otherMessages.push(message);
-      }
-      setErrors(serverErrors);
-      // Field errors are shown under their inputs; only show the banner for anything else
-      const hasFieldErrors = Object.keys(serverErrors).length > 0;
-      setFormError(otherMessages[0] ?? (hasFieldErrors && apiError.status === 400 ? undefined : apiError.message));
+      // Django answers like {"email": ["user with this email already exists."]}: show the first message
+      const data: unknown = isAxiosError(error) ? error.response?.data : undefined;
+      const first = data && typeof data === 'object' ? Object.values(data).flat()[0] : undefined;
+      setFormError(typeof first === 'string' ? first : "Couldn't reach the server. Please try again.");
       setLoading(false);
       return;
     }

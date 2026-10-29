@@ -1,15 +1,13 @@
 import { useRouter } from 'expo-router';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 
-import { parseApiError } from '@/api/errors';
 import LoginForm, { type LoginErrors, type LoginValues } from '@/components/login/LoginForm';
 import AuthLayout from '@/components/ui/AuthLayout';
 import AuthSwitchLink from '@/components/ui/AuthSwitchLink';
 import Banner from '@/components/ui/Banner';
 import { useAuth } from '@/context/AuthContext';
 import { compactErrors, validateEmail } from '@/utils/validation';
-
-const LOGIN_FAILED_MESSAGE = 'Email or password is incorrect. Check them and try again.';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -39,13 +37,9 @@ export default function LoginScreen() {
       // On success the protected navigator switches to Home by itself
       await login(values.email, values.password);
     } catch (error) {
-      const apiError = parseApiError(error);
-      if (apiError.status === 401) {
-        setFormError(LOGIN_FAILED_MESSAGE);
-      } else {
-        setErrors({ email: apiError.fieldErrors.email, password: apiError.fieldErrors.password });
-        setFormError(apiError.message);
-      }
+      // 401 means wrong email or password; anything else is a connection problem
+      const wrongLogin = isAxiosError(error) && error.response?.status === 401;
+      setFormError(wrongLogin ? 'Email or password is incorrect.' : "Couldn't reach the server. Please try again.");
     } finally {
       setLoading(false);
     }
