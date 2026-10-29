@@ -1,16 +1,25 @@
-import { apiClient } from '@/api/client';
+import { api, saveTokens } from '@/api/client';
 import type { RegisterPayload, TokenPair, User } from '@/types/auth';
 
 // Djoser endpoints, mounted at /auth/ in the backend's urls.py
-export const authApi = {
-  createTokens: (email: string, password: string) =>
-    apiClient.post<TokenPair>('/auth/jwt/create/', { email, password }).then((r) => r.data),
 
-  getMe: () => apiClient.get<User>('/auth/users/me/').then((r) => r.data),
+/** Logs in and saves the tokens */
+export async function login(email: string, password: string) {
+  const { data } = await api.post<TokenPair>('/auth/jwt/create/', { email, password });
+  await saveTokens(data.access, data.refresh);
+}
 
-  register: (payload: RegisterPayload) =>
-    apiClient.post<User>('/auth/users/', payload).then((r) => r.data),
+/** The logged-in user */
+export async function getMe() {
+  const { data } = await api.get<User>('/auth/users/me/');
+  return data;
+}
 
-  requestPasswordReset: (email: string) =>
-    apiClient.post('/auth/users/reset_password/', { email }).then(() => undefined),
-};
+export async function register(payload: RegisterPayload) {
+  const { data } = await api.post<User>('/auth/users/', payload);
+  return data;
+}
+
+export async function requestPasswordReset(email: string) {
+  await api.post('/auth/users/reset_password/', { email });
+}

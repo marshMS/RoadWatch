@@ -1,101 +1,63 @@
-import axios, { isAxiosError, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { isAxiosError, type InternalAxiosRequestConfig } from 'axios';
+import * as SecureStore from 'expo-secure-store';
 
-import { API_URL } from '@/api/config';
-import { tokenStorage } from '@/api/tokenStorage';
+// Address of the Django server, set in .env
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+/** The axios instance every API call uses */
+export const api = axios.create({ baseURL: API_URL, timeout: 15000 });
 
-const REFRESH_PATH = '/auth/jwt/refresh/';
-const NO_REFRESH_PATHS = ['/auth/jwt/create/', REFRESH_PATH];
+// The access token lasts 15 minutes, so it is only kept in memory.
+// The refresh token lasts 7 days and is saved in the phone's secure storage.
+const REFRESH_KEY = 'roadwatch.refreshToken';
+let accessToken: string | null = null;
 
-export const apiClient = axios.create({
-  baseURL: API_URL,
-  timeout: 15000,
-  headers: { 'Content-Type': 'application/json' },
-});
-
-let onSessionExpired: (() => void) | null = null;
-
-/** AuthProvider registers this so a failed refresh logs the user out */
-export function setSessionExpiredHandler(handler: (() => void) | null) {
-  onSessionExpired = handler;
+export async function saveTokens(access: string, refresh: string) {
+  accessToken = access;
+  await SecureStore.setItemAsync(REFRESH_KEY, refresh);
 }
 
-// Shared by every request that fails with 401 at the same time,
-// so only one refresh call is ever in flight.
-let refreshPromise: Promise<string> | null = null;
+export async function clearTokens() {
+  accessToken = null;
+  await SecureStore.deleteItemAsync(REFRESH_KEY);
+}
 
-/** Thrown when there is no saved refresh token to use */
-export class NoRefreshTokenError extends Error {
-  constructor() {
-    super('No refresh token saved');
-    this.name = 'NoRefreshTokenError';
+/** Gets a new access token using the saved refresh token. Returns false if the user must log in again. */
+export async function refreshAccessToken(): Promise<boolean> {
+  const refresh = await SecureStore.getItemAsync(REFRESH_KEY);
+  if (!refresh) return false;
+  try {
+    const { data } = await axios.post<{ access: string }>(`${API_URL}/auth/jwt/refresh/`, { refresh });
+    accessToken = data.access;
+    return true;
+  } catch (error) {
+    // Forget the refresh token only if the server rejected it, not when the phone is offline
+    if (isAxiosError(error) && error.response?.status === 401) await clearTokens();
+    return false;
   }
 }
 
-/**
- * True when the session is really over: no saved refresh token, or the server
- * rejected it. False for network errors/timeouts/5xx, where we keep the session.
- */
-export function isSessionRejected(error: unknown): boolean {
-  if (error instanceof NoRefreshTokenError) return true;
-  const status = isAxiosError(error) ? error.response?.status : undefined;
-  return status === 400 || status === 401;
+// AuthContext sets this so the app shows the login screen when the session ends
+let onLoggedOut: (() => void) | null = null;
+export function setOnLoggedOut(handler: (() => void) | null) {
+  onLoggedOut = handler;
 }
 
-export function refreshAccessToken(): Promise<string> {
-  if (!refreshPromise) {
-    refreshPromise = (async () => {
-      const refresh = await tokenStorage.getRefreshToken();
-      if (!refresh) throw new NoRefreshTokenError();
-
-      // Plain axios, so this call never goes through the interceptors below
-      const { data } = await axios.post<{ access: string; refresh?: string }>(
-        `${API_URL}${REFRESH_PATH}`,
-        { refresh },
-        { timeout: 15000 },
-      );
-      tokenStorage.setAccessToken(data.access);
-      if (data.refresh) await tokenStorage.setRefreshToken(data.refresh);
-      return data.access;
-    })().finally(() => {
-      refreshPromise = null;
-    });
-  }
-  return refreshPromise;
-}
-
-apiClient.interceptors.request.use((config) => {
-  const access = tokenStorage.getAccessToken();
-  if (access) config.headers.set('Authorization', `Bearer ${access}`);
+// Send the access token with every request
+api.interceptors.request.use((config) => {
+  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
   return config;
 });
 
-apiClient.interceptors.response.use(
-  (response) => response,
-  async (error: AxiosError) => {
-    const original = error.config as RetriableConfig | undefined;
-    const isAuthCall = NO_REFRESH_PATHS.some((path) => original?.url?.includes(path));
+// When the access token has expired (401), get a new one and try the request once more
+api.interceptors.response.use(undefined, async (error) => {
+  const request = error.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined;
+  const isTokenCall = request?.url?.startsWith('/auth/jwt/');
 
-    if (error.response?.status !== 401 || !original || original._retry || isAuthCall) {
-      throw error;
-    }
-
-    original._retry = true;
-    let access: string;
-    try {
-      access = await refreshAccessToken();
-    } catch (refreshError) {
-      if (!isSessionRejected(refreshError)) {
-        // Couldn't reach the server to refresh: keep the session and surface that error
-        throw refreshError;
-      }
-      await tokenStorage.clear();
-      onSessionExpired?.();
-      throw error;
-    }
-
-    original.headers.set('Authorization', `Bearer ${access}`);
-    return apiClient(original);
-  },
-);
+  if (error.response?.status === 401 && request && !request.retried && !isTokenCall) {
+    request.retried = true;
+    if (await refreshAccessToken()) return api(request);
+    onLoggedOut?.();
+  }
+  throw error;
+});

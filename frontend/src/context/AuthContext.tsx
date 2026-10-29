@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { authApi } from '@/api/auth';
-import { isSessionRejected, refreshAccessToken, setSessionExpiredHandler } from '@/api/client';
-import { tokenStorage } from '@/api/tokenStorage';
+import * as authApi from '@/api/auth';
+import { clearTokens, refreshAccessToken, setOnLoggedOut } from '@/api/client';
 import type { RegisterPayload, User } from '@/types/auth';
 
 type AuthContextValue = {
@@ -23,8 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // A failed token refresh anywhere in the app logs the user out
   useEffect(() => {
-    setSessionExpiredHandler(() => setUser(null));
-    return () => setSessionExpiredHandler(null);
+    setOnLoggedOut(() => setUser(null));
+    return () => setOnLoggedOut(null);
   }, []);
 
   // Restore the session from the saved refresh token on app start
@@ -33,14 +32,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     (async () => {
       try {
-        const refresh = await tokenStorage.getRefreshToken();
-        if (!refresh) return;
-        await refreshAccessToken();
+        if (!(await refreshAccessToken())) return;
         const me = await authApi.getMe();
         if (!cancelled) setUser(me);
-      } catch (error) {
-        // Only forget the tokens if the server rejected them, not on a network error
-        if (isSessionRejected(error)) await tokenStorage.clear();
+      } catch {
+        // Couldn't load the user (e.g. offline): start logged out
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -52,15 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const tokens = await authApi.createTokens(email.trim().toLowerCase(), password);
-    tokenStorage.setAccessToken(tokens.access);
-    await tokenStorage.setRefreshToken(tokens.refresh);
-    try {
-      setUser(await authApi.getMe());
-    } catch (error) {
-      await tokenStorage.clear();
-      throw error;
-    }
+    await authApi.login(email.trim().toLowerCase(), password);
+    setUser(await authApi.getMe());
   }, []);
 
   const register = useCallback(
@@ -70,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    await tokenStorage.clear();
+    await clearTokens();
     setUser(null);
   }, []);
 
