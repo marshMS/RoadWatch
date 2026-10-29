@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'core',
     'reports',
     'rest_framework',
+    'rest_framework.authtoken',
     'django_filters',
 ]
 
@@ -87,8 +88,14 @@ DATABASES = {
 
 
 REST_FRAMEWORK = {
+    # Mobile apps send "Authorization: Token <key>"; the admin site keeps using its session
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
     'DEFAULT_THROTTLE_RATES': {
         'moderation': '120/minute',
+        'login': '10/minute',
     },
 }
 
