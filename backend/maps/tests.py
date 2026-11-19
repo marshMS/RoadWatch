@@ -209,3 +209,44 @@ class IncidentFilterTests(TestCase):
     def test_invalid_value_returns_400(self):
         response = self.client.get(f"{URL}?min_severity=abc")
         self.assertEqual(response.status_code, 400)
+
+
+class IncidentDetailApiTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        category = Category.objects.create(slug="pothole", name="Pothole")
+        now = timezone.now()
+        cls.incident = Incident.objects.create(
+            category=category,
+            severity=Incident.Severity.HIGH,
+            status=Incident.Status.CONFIRMED,
+            place_name="Bashundhara Gate 2",
+            latitude=23.815,
+            longitude=90.426,
+            first_seen=now,
+            last_seen=now,
+        )
+
+    def test_known_id_returns_that_incident(self):
+        response = self.client.get(f"{URL}{self.incident.id}/")
+        self.assertEqual(response.status_code, 200)
+        feature = response.json()
+        self.assertEqual(feature["type"], "Feature")
+        self.assertEqual(feature["id"], self.incident.id)
+        self.assertEqual(feature["geometry"]["coordinates"], [90.426, 23.815])
+        self.assertEqual(feature["properties"]["place_name"], "Bashundhara Gate 2")
+
+    def test_detail_matches_list_item(self):
+        # The detail and the list must describe an incident identically
+        detail = self.client.get(f"{URL}{self.incident.id}/").json()
+        list_item = self.client.get(URL).json()["features"][0]
+        self.assertEqual(detail, list_item)
+
+    def test_unknown_id_returns_404(self):
+        response = self.client.get(f"{URL}999999/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_non_numeric_id_returns_404(self):
+        response = self.client.get(f"{URL}abc/")
+        self.assertEqual(response.status_code, 404)
