@@ -1,7 +1,7 @@
 from django.urls import path 
-from . import views 
+from .views import IncidentDetailView, IncidentList
 
 urlpatterns = [
-    path('incidents/', views.incident_list, name='incident_list'),
-    path('incidents/<int:pk>/', views.incident_detail, name="incident_detail"),
+    path('incidents/', IncidentList.as_view(), name='incident_list'),
+    path('incidents/<int:pk>/', IncidentDetailView.as_view(), name="incident_detail"),
 ]
