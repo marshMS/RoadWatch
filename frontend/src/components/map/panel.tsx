@@ -1,53 +1,69 @@
+
 import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
-import {router} from "expo-router"
+import { router } from "expo-router";
+import { ChevronUp, ChevronDown } from "lucide-react-native";
 
 export default function Panel() {
-  const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(false);
 
-  return (
-    <View className="absolute inset-0" pointerEvents="box-none">
-      {/* Bottom panel */}
-      {isOpen && (
-        <View className="absolute bottom-0 left-0 right-0 h-1/2 rounded-t-3xl bg-white px-6 pb-8 pt-4 shadow-2xl">
-          {/* Panel handle */}
-          <View className="mb-6 h-1.5 w-10 self-center rounded-full bg-gray-300" />
+    return (
+        <View className="absolute inset-0" pointerEvents="box-none">
 
-          <Text className="mb-2 text-2xl font-bold text-gray-900">
-            RoadWatch
-          </Text>
+            {/* Bottom sheet */}
+            {isOpen && (
+                <View className="absolute bottom-0 left-0 right-0 h-2/5 rounded-t-[32px] border-t border-gray-700 bg-gray-950 px-6 pb-8 pt-4">
 
-          <Text className="mb-6 text-base leading-6 text-gray-500">
-            Help make roads safer by reporting incidents in your area.
-          </Text>
+                    {/* Handle */}
+                    <Pressable
+                        onPress={() => setIsOpen(false)}
+                        className="mb-7 items-center"
+                    >
+                        <View className="h-1.5 w-12 rounded-full bg-gray-600" />
+                    </Pressable>
 
-          <Pressable
-            className="items-center justify-center rounded-xl bg-blue-600 px-5 py-4 active:bg-blue-700"
-            onPress={() => 
-              router.push("/camera")
-            }
-          >
-            <Text className="text-base font-semibold text-white">
-              📷  Report Incident
-            </Text>
-          </Pressable>
+                    {/* Heading */}
+                    <Text className="text-2xl font-bold text-white">
+                        Report an incident
+                    </Text>
+
+                    <Text className="mt-2 text-sm leading-6 text-gray-400">
+                        Help make roads safer. Report potholes, damaged
+                        roads, waterlogging and other hazards in your area.
+                    </Text>
+
+                    {/* Report button */}
+                    <Pressable
+                        className="mt-7 flex-row items-center justify-center rounded-2xl bg-blue-600 px-5 py-4 active:bg-blue-700"
+                        onPress={() => router.push("/camera")}
+                    >
+                        <Text className="mr-2 text-lg">📷</Text>
+                        <Text className="text-base font-bold text-white">
+                            Report Incident
+                        </Text>
+                    </Pressable>
+
+                    <Text className="mt-4 text-center text-xs text-gray-500">
+                        Your report can help protect other road users.
+                    </Text>
+                </View>
+            )}
+
+            {/* Toggle button */}
+            <Pressable
+                className={`absolute left-1/2 z-10 h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full border border-blue-400/30 bg-blue-600 shadow-lg ${
+                    isOpen ? "bottom-[40%] -mb-7" : "bottom-6"
+                }`}
+                onPress={() => setIsOpen(previous => !previous)}
+                accessibilityRole="button"
+                accessibilityLabel={isOpen ? "Close panel" : "Open panel"}
+            >
+                {isOpen ? (
+                    <ChevronDown size={26} color="#FFFFFF" strokeWidth={2.5} />
+                ) : (
+                    <ChevronUp size={26} color="#FFFFFF" strokeWidth={2.5} />
+                )}
+            </Pressable>
         </View>
-      )}
-
-      {/* Floating toggle button */}
-      <Pressable
-        className={`absolute left-1/2 z-10 h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-blue-600 shadow-lg ${
-          isOpen ? "bottom-1/2" : "bottom-6"
-        }`}
-        style={isOpen ? { marginBottom: -28 } : undefined}
-        onPress={() => setIsOpen((previous) => !previous)}
-        accessibilityRole="button"
-        accessibilityLabel={isOpen ? "Close panel" : "Open panel"}
-      >
-        <Text className="text-3xl font-semibold leading-9 text-white">
-          {isOpen ? "⌄" : "⌃"}
-        </Text>
-      </Pressable>
-    </View>
-  );
+    );
 }

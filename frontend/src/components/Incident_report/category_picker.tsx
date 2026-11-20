@@ -5,8 +5,7 @@ const categories = [
     "Pothole",
     "Road Damage",
     "Waterlogging",
-    "Broken Streetlight",
-    "Other",
+    "Open Drain",
 ];
 
 type CategoryPickerProps = {

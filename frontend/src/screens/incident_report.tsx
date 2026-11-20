@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { View, Text, ScrollView } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 
 import PhotoAttachment from "@/components/Incident_report/photo_attachment";
 import CategoryPicker from "@/components/Incident_report/category_picker";
@@ -20,6 +20,13 @@ export default function Incident_Report(){
         ? paramPhotoUri.replace(/%/g, "%25")
         : null
     );
+
+    useEffect(() => {
+        if (typeof paramPhotoUri === "string") {
+            setPhotoUri(paramPhotoUri.replace(/%/g, "%25"));
+        }
+    }, [paramPhotoUri]);
+
     const [selectedCategory, setSelectedCategory] = useState("");
     const [description, setDescription] = useState("");
 
@@ -32,10 +39,20 @@ export default function Incident_Report(){
     function handleSubmit() {
         if (!canSubmit) return;
 
-        console.log("Incident report:", {
-            photoUri,
-            category: selectedCategory,
-            description: description.trim(),
+        const categoryMap: Record<string, string> = {
+            "Pothole": "pothole",
+            "Road Damage": "broken_road",
+            "Waterlogging": "waterlogging",
+            "Open Drain": "open_drain",
+        };
+
+        router.replace({
+            pathname: "/verification",
+            params: {
+                photoUri,
+                category: categoryMap[selectedCategory],
+                description: description.trim(),
+            },
         });
     }
 
