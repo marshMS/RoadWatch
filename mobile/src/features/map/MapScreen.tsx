@@ -150,13 +150,17 @@ export default function MapScreen() {
       
     const controller = new AbortController();
     fetch(`${API_URL}/api/incidents/?${params.toString()}`, { signal: controller.signal })
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
       .then((data: IncidentCollection) => setIncidents(data))
       .catch((error) => {
-        if (error.name !== "AbortError") console.error("Error fetching incidents:", error);
+        if (controller.signal.aborted) return;
+        console.error("Error fetching incidents:", error);
       });
 
-    return () => controller.abort();   // cleanup: cancel this request if a newer one starts
+    return () => controller.abort();   
   }, [categories, bounds]);
 
   // When both the data and the page are ready, draw the markers

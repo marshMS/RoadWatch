@@ -7,6 +7,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from core.models import Category, Incident
+from maps.management.commands.seed_map_demo import OFFSET, PLACES
 
 # Must match the values the seed command uses
 NSU_LAT = 23.815
@@ -30,16 +31,6 @@ class SeedMapDemoTests(TestCase):
         self.run_seed()
         self.assertEqual(Incident.objects.count(), 30)
         self.assertEqual(Category.objects.count(), 6)
-
-    def test_all_incidents_are_near_nsu(self):
-        self.run_seed()
-        outside = (
-            Incident.objects.filter(latitude__lt=NSU_LAT - SPREAD)
-            | Incident.objects.filter(latitude__gt=NSU_LAT + SPREAD)
-            | Incident.objects.filter(longitude__lt=NSU_LNG - SPREAD)
-            | Incident.objects.filter(longitude__gt=NSU_LNG + SPREAD)
-        )
-        self.assertEqual(outside.count(), 0)
 
     def test_every_status_appears(self):
         self.run_seed()
@@ -118,16 +109,6 @@ class IncidentListApiTests(TestCase):
         self.assertEqual(props["status_label"], "Confirmed")
 
 class IncidentFilterTests(TestCase):
-    """
-    Five hand-made incidents with known values:
-
-        a  pothole       LOW     unconfirmed  inside box   seen 1 hour ago
-        b  pothole       HIGH    confirmed    inside box   seen 3 days ago
-        c  waterlogging  MEDIUM  confirmed    inside box   seen 2 hours ago
-        d  road_digging  HIGH    resolved     OUTSIDE box  seen 1 hour ago
-        e  waterlogging  LOW     expired      inside box   seen 5 days ago
-    """
-
     # The test area box; d is placed well outside it
     BOX = "min_lat=23.80&max_lat=23.83&min_lng=90.41&max_lng=90.44"
 
@@ -250,3 +231,23 @@ class IncidentDetailApiTests(TestCase):
     def test_non_numeric_id_returns_404(self):
         response = self.client.get(f"{URL}abc/")
         self.assertEqual(response.status_code, 404)
+
+@override_settings(DEBUG=True)
+class SeedPlaceLocationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_map_demo")
+
+    def test_every_place_name_is_a_known_place(self):
+        known_names = {name for name, _, _ in PLACES}
+        for incident in Incident.objects.all():
+            with self.subTest(incident=incident.id):
+                self.assertIn(incident.place_name, known_names)
+
+    def test_every_incident_is_near_its_named_place(self):
+        coords = {name: (lat, lng) for name, lat, lng in PLACES}
+        for incident in Incident.objects.all():
+            base_lat, base_lng = coords[incident.place_name]
+            with self.subTest(incident=incident.id):
+                self.assertLessEqual(abs(incident.latitude - base_lat), OFFSET)
+                self.assertLessEqual(abs(incident.longitude - base_lng), OFFSET)

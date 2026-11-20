@@ -7,7 +7,7 @@ export type IncidentProperties = {
   status_label: string;
   place_name: string;
   report_count: number;
-  first_seen: string;   // ISO date text from the API
+  first_seen: string;   
   last_seen: string;
 };
 
@@ -24,4 +24,5 @@ export type IncidentCollection = {
 };
 
 
-  type Bounds = { minLat: number; maxLat: number; minLng: number; maxLng: number };
+export type Bounds = { 
+    minLat: number; maxLat: number; minLng: number; maxLng: number };
