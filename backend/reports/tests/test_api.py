@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.models import Incident, StatusHistory
 from reports.models import AIAnalysis
@@ -11,16 +12,18 @@ URL = "/api/moderation/dashboard/"
 
 class DashboardAccessTests(ReportAdminTestBase):
 
-    def test_anonymous_users_are_refused(self):
+    def test_anonymous_users_are_asked_to_sign_in(self):
         self.client.logout()
-        self.assertEqual(self.client.get(URL).status_code, 403)
+        self.assertEqual(self.client.get(URL).status_code, 401)
 
     def test_citizens_are_refused(self):
         self.client.force_login(self.citizen)
         self.assertEqual(self.client.get(URL).status_code, 403)
 
     def test_staff_who_are_not_administrators_are_refused(self):
-        staff = get_user_model().objects.create_user(username="arif", password="test-pass-123", is_staff=True)
+        staff = get_user_model().objects.create_user(
+            email="arif@example.com", full_name="Arif Hossain", password="test-pass-123", is_staff=True
+        )
         self.client.force_login(staff)
         self.assertEqual(self.client.get(URL).status_code, 403)
 
@@ -96,7 +99,7 @@ class DashboardPayloadTests(ReportAdminTestBase):
         newest, first = self.payload()["recent_changes"]
         self.assertEqual(
             (newest["incident"], newest["place_name"], newest["from_status"], newest["to_status"], newest["changed_by"]),
-            (self.incident.pk, "Farmgate", "unconfirmed", "confirmed", "nusrat"),
+            (self.incident.pk, "Farmgate", "unconfirmed", "confirmed", "Nusrat Jahan"),
         )
         self.assertIsNone(first["changed_by"])
         self.assertEqual(first["from_status"], "")
@@ -117,3 +120,22 @@ class DashboardQueryTests(ReportAdminTestBase):
                 incident=self.incident, to_status=Incident.Status.CONFIRMED, changed_by=self.moderator
             )
         self.assertEqual(self.query_count(), baseline)
+
+
+class DashboardTokenTests(ReportAdminTestBase):
+    """The mobile app signs in with a JWT from /api/auth/jwt/create/ instead of a session."""
+
+    def bearer(self, user):
+        token = RefreshToken.for_user(user).access_token
+        self.client.logout()
+        return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+
+    def test_administrator_token_opens_the_dashboard(self):
+        self.assertEqual(self.client.get(URL, **self.bearer(self.moderator)).status_code, 200)
+
+    def test_citizen_token_is_refused(self):
+        self.assertEqual(self.client.get(URL, **self.bearer(self.citizen)).status_code, 403)
+
+    def test_made_up_token_is_unauthorised(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(URL, HTTP_AUTHORIZATION="Bearer not-a-token").status_code, 401)

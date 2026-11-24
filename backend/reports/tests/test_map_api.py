@@ -11,16 +11,18 @@ URL = "/api/moderation/map/"
 
 class MapAccessTests(ReportAdminTestBase):
 
-    def test_anonymous_users_are_refused(self):
+    def test_anonymous_users_are_asked_to_sign_in(self):
         self.client.logout()
-        self.assertEqual(self.client.get(URL).status_code, 403)
+        self.assertEqual(self.client.get(URL).status_code, 401)
 
     def test_citizens_are_refused(self):
         self.client.force_login(self.citizen)
         self.assertEqual(self.client.get(URL).status_code, 403)
 
     def test_staff_who_are_not_administrators_are_refused(self):
-        staff = get_user_model().objects.create_user(username="arif", password="test-pass-123", is_staff=True)
+        staff = get_user_model().objects.create_user(
+            email="arif@example.com", full_name="Arif Hossain", password="test-pass-123", is_staff=True
+        )
         self.client.force_login(staff)
         self.assertEqual(self.client.get(URL).status_code, 403)
 
