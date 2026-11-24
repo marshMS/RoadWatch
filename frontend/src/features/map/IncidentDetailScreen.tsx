@@ -3,7 +3,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { IncidentFeature } from "./types";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+import { API_URL } from "@/api/api";
+
 
 export default function IncidentDetailScreen() {
     const { id} = useLocalSearchParams<{ id: string}>();

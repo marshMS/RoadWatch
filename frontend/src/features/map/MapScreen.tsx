@@ -6,11 +6,13 @@ import IncidentCard from "./IncidentCard";
 import { IncidentCollection, Bounds } from "./types";
 import { COLOR_BY_SLUG, ICON_BY_SLUG } from "./categories";
 import CategoryChips from "./CategoryChips";
+import Panel from "./Panel";
+
+import { API_URL } from "@/api/api";
 
 
 const NSU_LAT = 23.815;
 const NSU_LNG = 90.426;
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 const html = `
 <!DOCTYPE html>
@@ -211,6 +213,7 @@ export default function MapScreen() {
       {selected && (
         <IncidentCard incident={selected} onClose={() => setSelectedId(null)} />
       )}
+      {!selected && <Panel />}
       <CategoryChips selected={categories} onToggle={toggleCategory} />
     </View>
   );
