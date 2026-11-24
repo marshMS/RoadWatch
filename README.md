@@ -22,6 +22,7 @@ Base URL in development: `http://localhost:8000` (on a phone, use your PC's LAN 
 | POST | `/api/auth/users/set_password/` | Yes | Change password |
 | POST | `/api/auth/users/reset_password/` | No | Request a password reset email |
 | GET | `/api/incidents/` | No | List incidents, newest first |
+| GET | `/api/incidents/?category=<category>` | No | List incidents in one category |
 | GET | `/api/incidents/<id>/` | No | One incident |
 | POST | `/api/incidents/` | Yes | Create an incident |
 | PUT | `/api/incidents/<id>/` | Yes | Replace an incident (all fields) |
@@ -147,6 +148,10 @@ Response `200`:
   }
 ]
 ```
+
+#### Filter: `GET /api/incidents/?category=pothole`
+
+Returns the same list with only that category. Use one `category` value from the table above; an unknown value returns `400`, and no value returns every incident.
 
 #### Detail: `GET /api/incidents/<id>/`
 

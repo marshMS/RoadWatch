@@ -57,6 +57,24 @@ class IncidentTests(APITestCase):
         response = self.client.get("/api/incidents/9999/")
         self.assertEqual(response.status_code, 404)
 
+    # ---------- Filter by category ----------
+
+    def test_filter_shows_only_that_category(self):
+        Incident.objects.create(**self.new_incident)  # a waterlogging incident
+        response = self.client.get(URL, {"category": "waterlogging"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["title"], "Flooded road")
+
+    def test_filter_with_no_matches_is_empty(self):
+        response = self.client.get(URL, {"category": "road_digging"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_filter_with_wrong_category_is_rejected(self):
+        response = self.client.get(URL, {"category": "volcano"})
+        self.assertEqual(response.status_code, 400)
+
     # ---------- Logged out: no changes allowed ----------
 
     def test_logged_out_user_cannot_create(self):
