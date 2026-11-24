@@ -49,7 +49,7 @@ export default function VerificationScreen() {
                 }
 
                 const { status: permissionStatus } =
-                    await Loc.getForegroundPermissionsAsync();
+                    await Loc.requestForegroundPermissionsAsync();
 
                 if (permissionStatus !== "granted") {
                     throw new Error("Location permission is required.");

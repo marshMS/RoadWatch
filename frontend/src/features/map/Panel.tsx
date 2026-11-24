@@ -4,6 +4,7 @@ import { View, Text, Pressable } from "react-native";
 import { router } from "expo-router";
 import { ChevronUp, ChevronDown } from "lucide-react-native";
 
+
 export default function Panel() {
     const [isOpen, setIsOpen] = useState(false);
 
