@@ -1,23 +1,36 @@
 from django.contrib import admin, messages
-from django.db.models import Case, Value, When
+from django.db.models import Case, F, Q, Value, When
 from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import ngettext
 
-from core.admin import ReadOnlyAdminMixin, badge, incident_link
+from core.admin import ReadOnlyAdminMixin, incident_link, pill
 from reports.forms import RejectReportsForm
 from reports.models import AIAnalysis, Report
 from reports.services import review_reports
 
-REVIEW_COLOURS = {
-    Report.ReviewStatus.PENDING: "#b45309",
-    Report.ReviewStatus.ACCEPTED: "#15803d",
-    Report.ReviewStatus.REJECTED: "#b91c1c",
-}
-
 # The citizen's evidence; moderators can correct the category or incident, not this
 EVIDENCE_FIELDS = ["photo_preview", "description", "user", "created_at", "latitude", "longitude", "gps_accuracy_m"]
+
+
+class AICheckFilter(admin.SimpleListFilter):
+    title = "AI check"
+    parameter_name = "ai"
+
+    def lookups(self, request, model_admin):
+        return [("agrees", "Agrees"), ("disagrees", "Disagrees"), ("unchecked", "Not checked yet")]
+
+    def queryset(self, request, queryset):
+        done = Q(ai_analysis__status=AIAnalysis.Status.DONE)
+        same = Q(ai_analysis__suggested_category=F("category"))
+        if self.value() == "agrees":
+            return queryset.filter(done & same)
+        if self.value() == "disagrees":
+            return queryset.filter(done).exclude(same)
+        if self.value() == "unchecked":
+            return queryset.exclude(done)
+        return queryset
 
 
 class AIAnalysisInline(ReadOnlyAdminMixin, admin.StackedInline):
@@ -28,12 +41,16 @@ class AIAnalysisInline(ReadOnlyAdminMixin, admin.StackedInline):
 
 @admin.register(Report)
 class ReportAdmin(admin.ModelAdmin):
+    list_description = (
+        "Reports from the app, pending ones first. Accept a report to count it towards its incident, "
+        "or reject it with a note the reporter will see."
+    )
     list_display = [
         "reference", "thumbnail", "category", incident_link, "reporter",
         "review_badge", "ai_suggestion", "created_at",
     ]
     list_display_links = ["reference", "thumbnail"]
-    list_filter = ["review_status", "category", "created_at"]
+    list_filter = ["review_status", AICheckFilter, "category", "created_at"]
     list_select_related = ["category", "incident", "user", "ai_analysis__suggested_category"]
     search_fields = ["description", "user__full_name", "user__email", "incident__place_name"]
     autocomplete_fields = ["incident"]
@@ -62,11 +79,11 @@ class ReportAdmin(admin.ModelAdmin):
 
     @admin.display(description="Photo")
     def thumbnail(self, report):
-        return format_html('<img src="{}" alt="" style="height:48px;border-radius:4px">', report.photo.url)
+        return format_html('<img class="rw-thumb" src="{}" alt="">', report.photo.url)
 
     @admin.display(description="Photo")
     def photo_preview(self, report):
-        return format_html('<img src="{}" alt="" style="max-width:480px;border-radius:6px">', report.photo.url)
+        return format_html('<img class="rw-photo" src="{}" alt="">', report.photo.url)
 
     @admin.display(description="Reporter", ordering="user__full_name", empty_value="Deleted account")
     def reporter(self, report):
@@ -74,17 +91,19 @@ class ReportAdmin(admin.ModelAdmin):
 
     @admin.display(description="Review", ordering="review_status")
     def review_badge(self, report):
-        return badge(REVIEW_COLOURS[report.review_status], report.get_review_status_display())
+        return pill(report.review_status, report.get_review_status_display())
 
     @admin.display(description="AI suggestion")
     def ai_suggestion(self, report):
         analysis = getattr(report, "ai_analysis", None)
         if analysis is None or analysis.status != AIAnalysis.Status.DONE:
             return analysis.get_status_display() if analysis else None
-        label = f"{analysis.suggested_category} · {analysis.confidence:.0%}"
+        label = str(analysis.suggested_category)
+        if analysis.confidence is not None:
+            label = f"{label} · {analysis.confidence:.0%}"
         if analysis.suggested_category_id != report.category_id:
             # Flag disagreements so moderators look twice
-            return format_html('<span style="color:#b45309" title="Differs from the reporter">⚠ {}</span>', label)
+            return format_html('<span class="rw-flag" title="Differs from the reporter">{}</span>', label)
         return label
 
     @admin.action(description="Accept selected reports")
@@ -119,6 +138,7 @@ class ReportAdmin(admin.ModelAdmin):
 
 @admin.register(AIAnalysis)
 class AIAnalysisAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    list_description = "What the AI made of each photo. It only suggests; it never changes a report by itself."
     list_display = ["report_link", "status", "suggested_category", "suggested_severity", "confidence_percent", "completed_at"]
     list_filter = ["status", "suggested_category"]
     list_select_related = ["report__category", "suggested_category"]

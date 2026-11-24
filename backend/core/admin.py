@@ -17,20 +17,9 @@ admin.site.index_title = "Moderation dashboard"
 if admin.site.is_registered(Group):
     admin.site.unregister(Group)
 
-# Groups stay hidden: there is a single administrator role for now
-if admin.site.is_registered(Group):
-    admin.site.unregister(Group)
-
-STATUS_COLOURS = {
-    Incident.Status.UNCONFIRMED: "#b45309",
-    Incident.Status.CONFIRMED: "#1d4ed8",
-    Incident.Status.RESOLVED: "#15803d",
-    Incident.Status.EXPIRED: "#7c3aed",
-}
-
-
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
+    list_description = "The kinds of problem citizens can report. The app shows this same list."
     list_display = ["name", "slug", "incident_count"]
     search_fields = ["name", "slug"]
     prepopulated_fields = {"slug": ["name"]}
@@ -57,10 +46,9 @@ class ReadOnlyAdminMixin:
         return False
 
 
-def badge(colour, label):
-    return format_html(
-        '<span style="color:#fff;background:{};padding:2px 8px;border-radius:9px">{}</span>', colour, label
-    )
+def pill(value, label):
+    """A status in one consistent style; colours live in admin.css."""
+    return format_html('<span class="rw-pill rw-pill--{}">{}</span>', value, label)
 
 
 @admin.display(description="Incident", ordering="incident__place_name")
@@ -73,12 +61,14 @@ def incident_link(obj):
 
 class StatusHistoryInline(ReadOnlyAdminMixin, admin.TabularInline):
     model = StatusHistory
+    verbose_name_plural = "Status changes"
     fields = ["created_at", "from_status", "to_status", "changed_by", "note"]
     readonly_fields = fields
 
 
 class RepairRecordInline(admin.TabularInline):
     model = RepairRecord
+    verbose_name_plural = "Repairs"
     fields = ["stage", "note", "after_photo", "created_by", "created_at"]
     readonly_fields = ["created_by", "created_at"]
     extra = 0
@@ -87,6 +77,10 @@ class RepairRecordInline(admin.TabularInline):
 
 @admin.register(Incident)
 class IncidentAdmin(admin.ModelAdmin):
+    list_description = (
+        "One incident per problem on the road, built from nearby reports. Change the status as it moves: "
+        "confirmed once someone has checked it, resolved when it is fixed."
+    )
     list_display = [
         "id", "place_name", "category", "severity", "status_badge", "report_count", "last_seen",
     ]
@@ -101,9 +95,9 @@ class IncidentAdmin(admin.ModelAdmin):
     # Activity fields are driven by incoming reports, not by moderators
     readonly_fields = ["report_count", "first_seen", "last_seen"]
     fieldsets = [
-        (None, {"fields": ["category", "severity", "status", "place_name"]}),
-        ("Location", {"fields": ["latitude", "longitude"]}),
-        ("Activity", {"fields": ["report_count", "first_seen", "last_seen"]}),
+        (None, {"fields": ["status", "category", "severity"]}),
+        ("Where", {"fields": ["place_name", "latitude", "longitude"]}),
+        ("Reports", {"fields": ["report_count", "first_seen", "last_seen"]}),
     ]
 
     def has_add_permission(self, request):
@@ -161,7 +155,7 @@ class IncidentAdmin(admin.ModelAdmin):
 
     @admin.display(description="Status", ordering="status")
     def status_badge(self, incident):
-        return badge(STATUS_COLOURS[incident.status], incident.get_status_display())
+        return pill(incident.status, incident.get_status_display())
 
     @admin.action(description="Mark selected incidents as Confirmed")
     def mark_confirmed(self, request, queryset):
@@ -194,6 +188,7 @@ class IncidentAdmin(admin.ModelAdmin):
 
 @admin.register(StatusHistory)
 class StatusHistoryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    list_description = "Every status change, who made it and when. Written by the system; nothing to edit here."
     list_display = ["created_at", incident_link, "change", "changed_by", "note"]
     list_filter = ["to_status", "created_at"]
     list_select_related = ["incident", "changed_by"]
@@ -206,6 +201,7 @@ class StatusHistoryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
 
 @admin.register(RepairRecord)
 class RepairRecordAdmin(admin.ModelAdmin):
+    list_description = "Repair steps logged against incidents. Add them from the incident's own page as work moves on."
     list_display = ["created_at", incident_link, "stage", "note", "created_by"]
     list_filter = ["stage", "created_at"]
     list_select_related = ["incident", "created_by"]
