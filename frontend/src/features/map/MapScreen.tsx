@@ -180,7 +180,7 @@ export default function MapScreen() {
   setCategories((prev) =>
     prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
   );
-
+  console.log("selected:", selectedId, selected?.id);
 
   return (
     <View style={styles.container}>
@@ -213,7 +213,7 @@ export default function MapScreen() {
       {selected && (
         <IncidentCard incident={selected} onClose={() => setSelectedId(null)} />
       )}
-      {!selected && <Panel />}
+      {/* {!selected && <Panel />} */}
       <CategoryChips selected={categories} onToggle={toggleCategory} />
     </View>
   );

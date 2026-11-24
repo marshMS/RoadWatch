@@ -46,9 +46,11 @@ export default function IncidentCard({ incident, onClose }: Props) {
   const accent = COLOR_BY_SLUG[p.category] ?? "#868e96";
 
   return (
+  <View style={styles.card}>
     <Pressable
       onPress={() => router.push(`/incident/${incident.id}`)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={styles.inner}
+      className="active:opacity-90"
     >
       <View style={[styles.accent, { backgroundColor: accent }]} />
 
@@ -79,7 +81,10 @@ export default function IncidentCard({ incident, onClose }: Props) {
         </View>
       </View>
     </Pressable>
-  );
+  </View>
+);
+
+ 
 }
 
 const styles = StyleSheet.create({
@@ -88,7 +93,6 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     bottom: 24,
-    flexDirection: "row",
     backgroundColor: "white",
     borderRadius: 14,
     overflow: "hidden",
@@ -98,7 +102,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 6,
   },
-  pressed: { opacity: 0.9 },
+  inner: { flexDirection: "row" },
   accent: { width: 6 },
   body: { flex: 1, padding: 14 },
   headerRow: { flexDirection: "row", alignItems: "flex-start" },
