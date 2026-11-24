@@ -88,7 +88,6 @@ class IncidentAdmin(admin.ModelAdmin):
     list_filter = ["status", "category", "severity"]
     list_select_related = ["category"]
     search_fields = ["place_name", "category__name"]
-    date_hierarchy = "last_seen"
     actions = ["mark_confirmed", "mark_resolved", "mark_expired"]
     inlines = [StatusHistoryInline, RepairRecordInline]
 
@@ -107,7 +106,11 @@ class IncidentAdmin(admin.ModelAdmin):
     def change_view(self, request, object_id, form_url="", extra_context=None):
         incident = self.get_object(request, object_id)
         if incident is not None:
-            extra_context = {**(extra_context or {}), "map_points": self._map_points(incident)}
+            extra_context = {
+                **(extra_context or {}),
+                "subtitle": f"#{incident.pk} {incident.place_name}",
+                "map_points": self._map_points(incident),
+            }
         return super().change_view(request, object_id, form_url, extra_context)
 
     @staticmethod

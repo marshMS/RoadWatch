@@ -1,3 +1,5 @@
+import re
+
 from django.contrib import admin
 from django.urls import reverse
 
@@ -103,3 +105,14 @@ class AICheckFilterTests(ReportAdminTestBase):
     def test_finished_check_without_confidence_still_lists(self):
         AIAnalysis.objects.filter(report=self.new_pending).update(confidence=None)
         self.assertContains(self.client.get("/admin/reports/report/"), "Pothole")
+
+
+class IncidentPageTests(ReportAdminTestBase):
+
+    def test_sections_read_in_working_order(self):
+        response = self.client.get(f"/admin/core/incident/{self.incident.pk}/change/")
+        html = response.content.decode().split('id="content-main"', 1)[1]
+        headings = ["Where", "Reports", "On the map", "Status changes", "Repairs"]
+        positions = [re.search(rf">\s*{heading}\s*<", html).start() for heading in headings]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(response.context["subtitle"], f"#{self.incident.pk} Farmgate")

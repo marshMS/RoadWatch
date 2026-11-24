@@ -33,8 +33,8 @@
     return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   }
 
-  function baseMap(container) {
-    const map = L.map(container).setView(DHAKA, 12);
+  function baseMap(container, options = {}) {
+    const map = L.map(container, options).setView(DHAKA, 12);
     L.tileLayer(OSM_TILES, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(map);
     return map;
   }
@@ -186,7 +186,8 @@
 
   function incidentMap(container) {
     const data = JSON.parse(document.getElementById(container.dataset.pointsId).textContent);
-    const map = baseMap(container);
+    // Inside a long form: let the wheel scroll the page, zoom with the buttons
+    const map = baseMap(container, { scrollWheelZoom: false });
     const markers = data.reports.map((report) =>
       L.circleMarker([report.lat, report.lng])
         .bindPopup(() => reportPopup({ ...report, admin_url: report.url }))
