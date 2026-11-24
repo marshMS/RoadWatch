@@ -181,7 +181,7 @@ export default function MapScreen() {
     prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
   );
   console.log("selected:", selectedId, selected?.id);
-
+  
   return (
     <View style={styles.container}>
       <WebView
@@ -191,8 +191,7 @@ export default function MapScreen() {
         style={styles.container}
         onLoadEnd={() => setMapReady(true)}
         onMessage={(event) => {
-          const message = JSON.parse(event.nativeEvent.data);
-          if (message.type === "incidentTapped") {
+          const message = JSON.parse(event.nativeEvent.data);          if (message.type === "incidentTapped") {
             setSelectedId(message.id);
           } else if (message.type === "mapTapped") {
             setSelectedId(null);
@@ -213,7 +212,7 @@ export default function MapScreen() {
       {selected && (
         <IncidentCard incident={selected} onClose={() => setSelectedId(null)} />
       )}
-      {/* {!selected && <Panel />} */}
+      {!selected && <Panel />} 
       <CategoryChips selected={categories} onToggle={toggleCategory} />
     </View>
   );
