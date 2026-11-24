@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -25,7 +26,10 @@ SECRET_KEY = 'django-insecure-^j%4)(srhybq!gp7tj6p-k%-wiby42ghls&vkfc3dzotf=k6@r
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "127.0.0.1", "localhost", "192.168.0.102"
+]
+
 
 
 # Application definition
@@ -43,7 +47,13 @@ INSTALLED_APPS = [
     'reports',
     'rest_framework',
     'django_filters',
+    'rest_framework_simplejwt',
+    'djoser',
+    'users',
 ]
+
+# Log in with email instead of username (see users/models.py)
+AUTH_USER_MODEL = 'users.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -86,13 +96,6 @@ DATABASES = {
 }
 
 
-REST_FRAMEWORK = {
-    'DEFAULT_THROTTLE_RATES': {
-        'moderation': '120/minute',
-    },
-}
-
-
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -132,6 +135,37 @@ STATIC_URL = 'static/'
 # User uploads (report photos)
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# Auth: JWT tokens, with sign-up/login/password reset endpoints from Djoser
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'moderation': '120/minute',
+    },
+}
+
+SIMPLE_JWT = {
+    'AUTH_HEADER_TYPES': ('Bearer',),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+}
+
+DJOSER = {
+    'LOGIN_FIELD': 'email',
+    'USER_CREATE_PASSWORD_RETYPE': True,
+    # No email activation: new accounts are active straight away
+    'SEND_ACTIVATION_EMAIL': False,
+    # Link in the password reset email; the uid/token can be POSTed to reset_password_confirm/
+    'PASSWORD_RESET_CONFIRM_URL': 'password/reset/confirm/{uid}/{token}',
+    'SERIALIZERS': {
+        'user_create_password_retype': 'users.serializers.UserCreateSerializer',
+        'user': 'users.serializers.UserSerializer',
+        'current_user': 'users.serializers.UserSerializer',
+    },
+}
 
 
 # Email

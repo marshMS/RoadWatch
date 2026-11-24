@@ -27,8 +27,11 @@ urlpatterns = [
     # Before admin.site.urls, which would read "map" as an app name
     path('admin/map/', admin.site.admin_view(moderation_map), name='moderation_map'),
     path('admin/', admin.site.urls),
-    path('api/', include('maps.urls')), 
+    path('api/', include('maps.urls')),
     path('api/', include('reports.urls')),
+    # Sign-up, current user, password reset (djoser) and JWT create/refresh/verify
+    path('api/auth/', include('djoser.urls')),
+    path('api/auth/', include('djoser.urls.jwt')),
 ]
 
 # Serve uploads locally; production uses cloud storage

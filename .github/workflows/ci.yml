@@ -2,12 +2,34 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [dev, main]     # check every pull request before merging
+  push:
+    branches: [dev, main]     # and check dev/main again after each merge
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend      # every "run" step starts inside backend/
+
     steps:
       - uses: actions/checkout@v4
-      - name: List files
-        run: ls -la
+
+      - uses: actions/setup-python@v5
+        with: 
+            python-version: "3.13"
+            cache: pip
+            cache-dependency-path: backend/requirements.txt
+
+      - name: Insall dependencies
+        run: pip install -r requirements.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Check for missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run tests
+        run: python manage.py test
