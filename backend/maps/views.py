@@ -1,43 +1,22 @@
-from django.shortcuts import get_object_or_404
-from rest_framework.views import APIView
-from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.viewsets import ModelViewSet
 
 from core.models import Incident
-from maps.filters import IncidentFilter
-from maps.serializers import IncidentPropertiesSerializer
+from maps.serializers import (
+    IncidentCreateSerializer,
+    IncidentDetailViewSerializer,
+    IncidentListSerializer,
+)
 
 
-def incident_to_feature(incident):
-    return {    "type": "Feature",
-                "id": incident.id,
-                "geometry": {
-                    "type": "Point",
-                    # GeoJSON order: longitude first, then latitude
-                    "coordinates": [incident.longitude, incident.latitude],
-                },
-                "properties": IncidentPropertiesSerializer(incident).data,
-            }
+class IncidentViewSet(ModelViewSet):
+    queryset = Incident.objects.all()
+    # anyone can view the Incedent; changes need login
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
-
-class IncidentList(APIView):
-    def get(self, request):
-        incidents = Incident.objects.select_related("category")
-        
-        filterset = IncidentFilter(request.GET, queryset=incidents)
-        if not filterset.is_valid():
-            return Response(filterset.errors, status=400)
-        
-        features = [incident_to_feature(incident) for incident in filterset.qs]
-        
-        return Response({
-            "type": "FeatureCollection",
-            "features": features,
-        })
-        
-
-class IncidentDetailView(APIView):
-    def get(self, request, pk):
-        incident = get_object_or_404(Incident.objects.select_related("category"), pk=pk)
-        return Response(incident_to_feature(incident))
-
-     
+    def get_serializer_class(self):
+        if self.action == "list":
+            return IncidentListSerializer
+        if self.action == "retrieve":
+            return IncidentDetailViewSerializer
+        return IncidentCreateSerializer 
