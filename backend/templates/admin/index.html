@@ -6,7 +6,7 @@
 {% block nav-sidebar %}{% include "admin/nav_sidebar.html" %}{% endblock %}
 
 {% block content %}
-<div id="content-main" class="rw-dash">
+<div id="content-main" class="app-list rw-dash">
   <section class="rw-tiles" aria-label="What needs doing">
     {% for tile in tiles %}
       <a class="rw-tile" href="{{ tile.url }}">
