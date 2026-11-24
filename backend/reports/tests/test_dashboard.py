@@ -1,77 +1,129 @@
-from django.test import SimpleTestCase
+from datetime import timedelta
 
-from core.models import Incident, StatusHistory
+from django.utils import timezone
+
+from core.models import Category, Incident, StatusHistory
+from reports.dashboard import overview_counts
 from reports.models import AIAnalysis, Report
-from reports.templatetags.moderation import _tone
 from reports.tests.test_admin import ReportAdminTestBase
 
 DASHBOARD_URL = "/admin/"
+DONE = AIAnalysis.Status.DONE
 
 
-class ToneTests(SimpleTestCase):
+class OverviewTestBase(ReportAdminTestBase):
+    """Pins the base reports to known times: one pending from yesterday, the rest from today."""
 
-    def test_rising_good_news_is_good(self):
-        self.assertEqual(_tone(12, up_is_good=True), "good")
+    def setUp(self):
+        super().setUp()
+        self.start_of_day = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+        self.place(self.old_pending, self.start_of_day - timedelta(hours=12))
+        self.place(self.new_pending, self.start_of_day + timedelta(minutes=1))
+        self.place(self.accepted, self.start_of_day + timedelta(minutes=2))
+        self.water = Category.objects.create(slug="waterlogging", name="Waterlogging")
 
-    def test_falling_good_news_is_bad(self):
-        self.assertEqual(_tone(-12, up_is_good=True), "bad")
+    def place(self, report, created_at):
+        Report.objects.filter(pk=report.pk).update(created_at=created_at)
 
-    def test_no_change_or_no_opinion_is_neutral(self):
-        self.assertEqual(_tone(0, up_is_good=True), "neutral")
-        self.assertEqual(_tone(None, up_is_good=True), "neutral")
-        self.assertEqual(_tone(40, up_is_good=None), "neutral")
+    def make_incident(self, status, **fields):
+        return Incident.objects.create(**{
+            "category": self.pothole,
+            "severity": Incident.Severity.LOW,
+            "status": status,
+            "place_name": "Mirpur 10",
+            "latitude": 23.8,
+            "longitude": 90.36,
+            "first_seen": self.start_of_day,
+            "last_seen": self.start_of_day,
+            **fields,
+        })
 
 
-class DashboardPageTests(ReportAdminTestBase):
-    """Reports from the base: old pending (5 h ago), accepted (1 h ago), new pending (10 min ago)."""
+class OverviewCountsTests(OverviewTestBase):
+
+    def test_review_queue(self):
+        counts = overview_counts()
+        self.assertEqual(counts["pending"], 2)
+        self.assertEqual(counts["pending_before_today"], 1)
+        self.assertEqual(counts["reports_today"], 2)
+
+    def test_ai_disagreement_only_counts_pending_reports(self):
+        AIAnalysis.objects.create(report=self.old_pending, status=DONE, suggested_category=self.water)
+        AIAnalysis.objects.create(report=self.new_pending, status=DONE, suggested_category=self.pothole)
+        AIAnalysis.objects.create(report=self.accepted, status=DONE, suggested_category=self.water)
+        self.assertEqual(overview_counts()["ai_disagrees"], 1)
+
+    def test_unfinished_checks_are_not_disagreements(self):
+        AIAnalysis.objects.create(report=self.old_pending)
+        self.assertEqual(overview_counts()["ai_disagrees"], 0)
+
+    def test_incidents_by_what_needs_doing(self):
+        self.make_incident(Incident.Status.CONFIRMED)
+        self.make_incident(Incident.Status.CONFIRMED)
+        self.make_incident(Incident.Status.EXPIRED)
+        counts = overview_counts()
+        self.assertEqual(counts["unconfirmed"], 1)
+        self.assertEqual(counts["confirmed"], 2)
+        self.assertEqual(counts["incidents"], 4)
+
+    def test_fixed_this_week_counts_recent_resolutions(self):
+        now = timezone.now()
+        resolved = Incident.Status.RESOLVED
+        StatusHistory.objects.create(incident=self.incident, to_status=resolved, created_at=now - timedelta(days=2))
+        StatusHistory.objects.create(incident=self.incident, to_status=resolved, created_at=now - timedelta(days=9))
+        self.assertEqual(overview_counts()["resolved_this_week"], 1)
+
+
+class DashboardPageTests(OverviewTestBase):
 
     def dashboard(self):
         response = self.client.get(DASHBOARD_URL)
         self.assertEqual(response.status_code, 200)
         return response
 
-    def test_welcome_card_points_to_the_queue(self):
+    def test_tiles_link_to_the_matching_lists(self):
         response = self.dashboard()
-        self.assertContains(response, '<p class="rw-hero">2</p>', html=True)
-        self.assertContains(response, "reports are waiting for review")
-        self.assertContains(response, "/admin/reports/report/?review_status__exact=pending")
-
-    def test_welcome_card_when_the_queue_is_clear(self):
-        Report.objects.filter(review_status=Report.ReviewStatus.PENDING).delete()
-        self.assertContains(self.dashboard(), "The review queue is clear")
-
-    def test_shows_the_four_weekly_tiles(self):
-        response = self.dashboard()
-        for label in ("New reports", "Reviewed", "New incidents", "Resolved"):
+        for label in (
+            "Reports to review", "Waiting since before today", "AI disagrees with the reporter", "Reports today",
+            "Incidents to confirm", "Confirmed, not fixed yet", "Fixed in the last 7 days", "Incidents on the map",
+        ):
             self.assertContains(response, label)
-        self.assertContains(response, "/admin/core/incident/?status__exact=resolved")
+        for url in (
+            "/admin/reports/report/?review_status__exact=pending",
+            "/admin/reports/report/?review_status__exact=pending&amp;ai=disagrees",
+            "/admin/core/incident/?status__exact=unconfirmed",
+            "/admin/core/incident/?status__exact=confirmed",
+            "/admin/core/statushistory/?to_status__exact=resolved",
+            'href="/admin/map/"',
+        ):
+            self.assertContains(response, url)
 
-    def test_status_legend_lists_every_status_with_its_share(self):
+    def test_tile_links_open_lists_with_the_same_count(self):
+        tiles = {tile["label"]: tile for tile in self.dashboard().context["tiles"]}
+        for label in ("Reports to review", "Waiting since before today", "Reports today"):
+            with self.subTest(label=label):
+                tile = tiles[label]
+                changelist = self.client.get(tile["url"]).context["cl"]
+                self.assertEqual(changelist.result_count, tile["value"])
+
+    def test_no_charts_or_trend_arrows(self):
         response = self.dashboard()
-        for label in Incident.Status.labels:
-            self.assertContains(response, label)
-        self.assertContains(response, "100%")
+        for leftover in ("rw-spark", "rw-donut", "rw-ring", "vs prior week", "Welcome back"):
+            self.assertNotContains(response, leftover)
 
-    def test_activity_chart_has_a_table_view(self):
+    def test_waiting_longest_lists_the_oldest_pending_report_first(self):
+        AIAnalysis.objects.create(report=self.old_pending, status=DONE, suggested_category=self.water, confidence=0.6)
+        rows = self.dashboard().context["oldest_pending"]
+        self.assertEqual([row["report"].pk for row in rows], [self.old_pending.pk, self.new_pending.pk])
         response = self.dashboard()
-        self.assertContains(response, "Show as table")
-        self.assertEqual(response.content.decode().count('class="rw-table-row"'), 14)
-
-    def test_rates_show_percent_or_no_data(self):
-        response = self.dashboard()
-        self.assertContains(response, "of 1 reviewed report")
-        self.assertContains(response, "No finished checks yet")
-
-    def test_ai_rate_appears_once_checks_finish(self):
-        AIAnalysis.objects.create(
-            report=self.old_pending, status=AIAnalysis.Status.DONE, suggested_category=self.pothole
-        )
-        self.assertContains(self.dashboard(), "of 1 finished check")
-
-    def test_lists_pending_reports_with_their_place(self):
-        response = self.dashboard()
-        self.assertContains(response, f"/admin/reports/report/{self.old_pending.pk}/change/")
+        self.assertContains(response, f'href="/admin/reports/report/{self.old_pending.pk}/change/"')
         self.assertContains(response, "Farmgate")
+        self.assertContains(response, "Sadia Islam")
+        self.assertContains(response, "Suggests Waterlogging")
+
+    def test_empty_queue_says_so(self):
+        Report.objects.filter(review_status=Report.ReviewStatus.PENDING).delete()
+        self.assertContains(self.dashboard(), "Nothing waiting. New reports appear here as they come in.")
 
     def test_recent_changes_name_who_made_them(self):
         StatusHistory.objects.create(incident=self.incident, to_status=Incident.Status.UNCONFIRMED)
@@ -83,11 +135,6 @@ class DashboardPageTests(ReportAdminTestBase):
         )
         response = self.dashboard()
         self.assertContains(response, "New incident")
-        self.assertContains(response, "Unconfirmed → Confirmed")
+        self.assertContains(response, 'class="rw-pill rw-pill--confirmed"')
         self.assertContains(response, "System")
         self.assertContains(response, "Nusrat Jahan")
-
-    def test_sidebar_keeps_every_model_reachable(self):
-        response = self.dashboard()
-        self.assertContains(response, 'id="nav-sidebar"')
-        self.assertContains(response, "/admin/core/repairrecord/")

@@ -1,40 +1,82 @@
 {% extends "admin/index.html" %}
-{% load humanize moderation %}
+{% load humanize %}
 
 {% block coltype %}colM{% endblock %}
 
 {% block nav-sidebar %}{% include "admin/nav_sidebar.html" %}{% endblock %}
 
 {% block content %}
-{% moderation_dashboard as data %}
-<div id="content-main" class="app-list rw-dashboard">
-  <div class="rw-grid rw-grid--top">
-    <section class="rw-card rw-welcome">
-      <h2>Welcome back, {{ user.get_short_name }}</h2>
-      {% if data.pending_count %}
-        <p class="rw-hero">{{ data.pending_count }}</p>
-        <p>report{{ data.pending_count|pluralize:" is,s are" }} waiting for review. The oldest arrived {{ data.oldest_pending_at|naturaltime }}.</p>
-        <a class="button rw-button" href="{% url 'admin:reports_report_changelist' %}?review_status__exact=pending">Review queue</a>
-      {% else %}
-        <p class="rw-hero">0</p>
-        <p>The review queue is clear. New reports will show up here.</p>
-        <a class="button rw-button" href="{% url 'admin:reports_report_changelist' %}">All reports</a>
-      {% endif %}
-    </section>
-    {% for tile in data.tiles %}
-      {% include "admin/dashboard/tile.html" %}
+<div id="content-main" class="rw-dash">
+  <section class="rw-tiles" aria-label="What needs doing">
+    {% for tile in tiles %}
+      <a class="rw-tile" href="{{ tile.url }}">
+        <span class="rw-tile-value">{{ tile.value }}</span>
+        <span class="rw-tile-label">{{ tile.label }}</span>
+      </a>
     {% endfor %}
-  </div>
+  </section>
 
-  <div class="rw-grid rw-grid--charts">
-    {% include "admin/dashboard/status_card.html" %}
-    {% include "admin/dashboard/activity_card.html" %}
-  </div>
+  <section class="rw-section">
+    <div class="rw-section-head">
+      <h2>Waiting longest</h2>
+      <a href="{% url 'admin:reports_report_changelist' %}?review_status__exact=pending">Open the review queue</a>
+    </div>
+    {% if oldest_pending %}
+      <table class="rw-table">
+        <thead>
+          <tr><th scope="col">Report</th><th scope="col">Category</th><th scope="col">Place</th><th scope="col">Reporter</th><th scope="col">AI check</th><th scope="col">Received</th></tr>
+        </thead>
+        <tbody>
+          {% for row in oldest_pending %}
+            {% with report=row.report %}
+              <tr>
+                <td><a href="{% url 'admin:reports_report_change' report.pk %}">R-{{ report.pk }}</a></td>
+                <td>{{ report.category }}</td>
+                <td>{{ report.incident.place_name|default:"Not linked yet" }}</td>
+                <td>{{ report.user.get_full_name|default:"Deleted account" }}</td>
+                <td>{% if row.ai_check.disagrees %}<span class="rw-flag">{{ row.ai_check.text }}</span>{% else %}{{ row.ai_check.text }}{% endif %}</td>
+                <td><time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|naturaltime }}</time></td>
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="rw-empty">Nothing waiting. New reports appear here as they come in.</p>
+    {% endif %}
+  </section>
 
-  <div class="rw-grid rw-grid--lists">
-    {% include "admin/dashboard/pending_card.html" %}
-    {% include "admin/dashboard/changes_card.html" %}
-  </div>
+  <section class="rw-section">
+    <div class="rw-section-head">
+      <h2>Recent status changes</h2>
+      <a href="{% url 'admin:core_statushistory_changelist' %}">All status changes</a>
+    </div>
+    {% if recent_changes %}
+      <table class="rw-table">
+        <thead>
+          <tr><th scope="col">Incident</th><th scope="col">Change</th><th scope="col">By</th><th scope="col">When</th></tr>
+        </thead>
+        <tbody>
+          {% for change in recent_changes %}
+            <tr>
+              <td><a href="{% url 'admin:core_incident_change' change.incident_id %}">#{{ change.incident_id }} {{ change.incident.place_name }}</a></td>
+              <td>
+                {% if change.from_status %}
+                  {{ change.get_from_status_display }} &rarr; <span class="rw-pill rw-pill--{{ change.to_status }}">{{ change.get_to_status_display }}</span>
+                {% else %}
+                  New incident
+                {% endif %}
+              </td>
+              <td>{% if change.changed_by %}{{ change.changed_by.get_full_name|default:change.changed_by.email }}{% else %}System{% endif %}</td>
+              <td><time datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|naturaltime }}</time></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="rw-empty">No status changes yet.</p>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}
 

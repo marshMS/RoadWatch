@@ -4,18 +4,17 @@
   <input type="search" id="nav-filter"
          placeholder="{% translate 'Start typing to filter…' %}"
          aria-label="{% translate 'Filter navigation items' %}">
-  {% url 'admin:index' as dashboard_url %}
-  {% url 'moderation_map' as map_url %}
-  <div class="module rw-nav-moderation">
-    <table>
-      <caption>Moderation</caption>
-      <tr{% if request.path == dashboard_url %} class="current-model"{% endif %}>
-        <th scope="row"><a href="{{ dashboard_url }}"{% if request.path == dashboard_url %} aria-current="page"{% endif %}>Dashboard</a></th>
-      </tr>
-      <tr{% if request.path == map_url %} class="current-model"{% endif %}>
-        <th scope="row"><a href="{{ map_url }}"{% if request.path == map_url %} aria-current="page"{% endif %}>Live map</a></th>
-      </tr>
-    </table>
-  </div>
-  {% include 'admin/app_list.html' with app_list=available_apps show_changelinks=False %}
+  {% for section in available_apps %}
+    <div class="module rw-nav-{{ section.app_label }}">
+      <table>
+        <caption>{{ section.name }}</caption>
+        {% for item in section.models %}
+          <tr class="model-{{ item.object_name|lower }}{% if item.current %} current-model{% endif %}">
+            <th scope="row"><a href="{{ item.admin_url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.name }}</a></th>
+            <td>{% if item.add_url %}<a href="{{ item.add_url }}" class="addlink">{% translate 'Add' %}</a>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    </div>
+  {% endfor %}
 </nav>

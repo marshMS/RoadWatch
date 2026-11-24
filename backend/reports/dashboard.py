@@ -58,6 +58,54 @@ def _rate(part, total):
     return {"percent": round(part / total * 100) if total else None, "total": total}
 
 
+def overview_counts(now=None):
+    """What needs doing right now, for the admin dashboard tiles."""
+    now = now or timezone.now()
+    start_of_day = start_of(now)
+    pending = Q(review_status=Report.ReviewStatus.PENDING)
+    disagrees = (
+        pending
+        & Q(ai_analysis__status=AIAnalysis.Status.DONE)
+        & ~Q(ai_analysis__suggested_category=F("category"))
+    )
+    reports = Report.objects.aggregate(
+        pending=Count("pk", filter=pending),
+        pending_before_today=Count("pk", filter=pending & Q(created_at__lt=start_of_day)),
+        ai_disagrees=Count("pk", filter=disagrees),
+        reports_today=Count("pk", filter=Q(created_at__gte=start_of_day)),
+    )
+    incidents = Incident.objects.aggregate(
+        incidents=Count("pk"),
+        unconfirmed=Count("pk", filter=Q(status=Incident.Status.UNCONFIRMED)),
+        confirmed=Count("pk", filter=Q(status=Incident.Status.CONFIRMED)),
+    )
+    resolved_this_week = StatusHistory.objects.filter(
+        to_status=Incident.Status.RESOLVED, created_at__gte=week_ago(now)
+    ).count()
+    return {**reports, **incidents, "resolved_this_week": resolved_this_week}
+
+
+def start_of(now):
+    """Midnight at the start of `now`'s day, in the site's time zone."""
+    return timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def week_ago(now):
+    return start_of(now) - timedelta(days=WEEK - 1)
+
+
+def oldest_pending(limit=8):
+    return (
+        Report.objects.filter(review_status=Report.ReviewStatus.PENDING)
+        .select_related("category", "incident", "user", "ai_analysis__suggested_category")
+        .order_by("created_at")[:limit]
+    )
+
+
+def recent_changes(limit=8):
+    return StatusHistory.objects.select_related("incident", "changed_by").order_by("-created_at")[:limit]
+
+
 def build_dashboard(now=None):
     days = last_days(now)
     pending = Report.objects.filter(review_status=Report.ReviewStatus.PENDING)
