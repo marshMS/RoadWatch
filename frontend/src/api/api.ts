@@ -1,0 +1,1 @@
+export const API_URL = "http://10.122.75.20:8000";
