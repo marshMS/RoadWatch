@@ -85,7 +85,7 @@ class DashboardPageTests(ReportAdminTestBase):
         self.assertContains(response, "New incident")
         self.assertContains(response, "Unconfirmed → Confirmed")
         self.assertContains(response, "System")
-        self.assertContains(response, "nusrat")
+        self.assertContains(response, "Nusrat Jahan")
 
     def test_sidebar_keeps_every_model_reachable(self):
         response = self.dashboard()

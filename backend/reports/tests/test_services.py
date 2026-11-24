@@ -12,7 +12,9 @@ class ReviewReportsTests(ReportTestBase):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.moderator = get_user_model().objects.create_user(username="arif", password="test-pass-123", is_staff=True)
+        cls.moderator = get_user_model().objects.create_user(
+            email="arif@example.com", full_name="Arif Hossain", password="test-pass-123", is_staff=True
+        )
 
     def setUp(self):
         self.first = self.make_report()

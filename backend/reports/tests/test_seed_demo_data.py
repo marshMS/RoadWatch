@@ -24,7 +24,7 @@ class SeedDemoDataTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.real_admin = get_user_model().objects.create_superuser(
-            username="nawar", email="nawar@example.com", password="test-pass-123"
+            email="nawar@example.com", full_name="Nawar", password="test-pass-123"
         )
         Category.objects.create(slug="contruction_debris", name="Contruction Debris")
         run_seed()

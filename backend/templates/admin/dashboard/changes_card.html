@@ -12,7 +12,7 @@
             <a class="rw-row-title" href="{% url 'admin:core_incident_change' change.incident_id %}">{{ change.incident.place_name }}</a>
             <span class="rw-row-meta">
               {% if change.from_status %}{{ change }}{% else %}New incident{% endif %},
-              {% if change.changed_by %}{{ change.changed_by.get_full_name|default:change.changed_by.username }}{% else %}System{% endif %}
+              {% if change.changed_by %}{{ change.changed_by.get_full_name|default:change.changed_by.email }}{% else %}System{% endif %}
             </span>
           </span>
           <time class="rw-row-meta" datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|naturaltime }}</time>

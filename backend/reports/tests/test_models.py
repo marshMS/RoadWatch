@@ -30,7 +30,9 @@ class ReportTestBase(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.citizen = get_user_model().objects.create_user(username="sadia", password="test-pass-123")
+        cls.citizen = get_user_model().objects.create_user(
+            email="sadia@example.com", full_name="Sadia Islam", password="test-pass-123"
+        )
         cls.pothole = Category.objects.create(slug="pothole", name="Pothole")
         now = timezone.now()
         cls.incident = Incident.objects.create(

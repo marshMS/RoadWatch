@@ -16,7 +16,7 @@ Status = Incident.Status
 ReviewStatus = Report.ReviewStatus
 
 STATUS_MIX = [Status.UNCONFIRMED] * 9 + [Status.CONFIRMED] * 12 + [Status.RESOLVED] * 8 + [Status.EXPIRED] * 5
-DEMO_USERNAMES = [username for username, _, _ in data.CITIZENS + data.MODERATORS]
+DEMO_EMAILS = [f"{handle}@example.com" for handle, _, _ in data.CITIZENS + data.MODERATORS]
 
 
 class Command(BaseCommand):
@@ -50,7 +50,7 @@ class Command(BaseCommand):
             report.photo.delete(save=False)
         Report.objects.all().delete()
         Incident.objects.all().delete()
-        get_user_model().objects.filter(username__in=DEMO_USERNAMES).delete()
+        get_user_model().objects.filter(email__in=DEMO_EMAILS).delete()
         Category.objects.exclude(slug__in=[slug for slug, _ in data.CATEGORIES]).delete()
 
     def seed_categories(self):
@@ -61,12 +61,10 @@ class Command(BaseCommand):
 
     def seed_users(self):
         # No password, so demo accounts can't be used to log in
-        def make(username, first_name, last_name, is_staff=False):
+        def make(handle, first_name, last_name, is_staff=False):
             return get_user_model().objects.create_user(
-                username=username,
-                email=f"{username}@example.com",
-                first_name=first_name,
-                last_name=last_name,
+                email=f"{handle}@example.com",
+                full_name=f"{first_name} {last_name}",
                 is_staff=is_staff,
             )
 

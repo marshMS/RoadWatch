@@ -35,7 +35,7 @@ class ReportAdmin(admin.ModelAdmin):
     list_display_links = ["reference", "thumbnail"]
     list_filter = ["review_status", "category", "created_at"]
     list_select_related = ["category", "incident", "user", "ai_analysis__suggested_category"]
-    search_fields = ["description", "user__first_name", "user__last_name", "user__username", "incident__place_name"]
+    search_fields = ["description", "user__full_name", "user__email", "incident__place_name"]
     autocomplete_fields = ["incident"]
     actions = ["accept_reports", "reject_reports"]
     inlines = [AIAnalysisInline]
@@ -68,9 +68,9 @@ class ReportAdmin(admin.ModelAdmin):
     def photo_preview(self, report):
         return format_html('<img src="{}" alt="" style="max-width:480px;border-radius:6px">', report.photo.url)
 
-    @admin.display(description="Reporter", ordering="user__first_name", empty_value="Deleted account")
+    @admin.display(description="Reporter", ordering="user__full_name", empty_value="Deleted account")
     def reporter(self, report):
-        return report.user and (report.user.get_full_name() or report.user.username)
+        return report.user and (report.user.get_full_name() or report.user.email)
 
     @admin.display(description="Review", ordering="review_status")
     def review_badge(self, report):

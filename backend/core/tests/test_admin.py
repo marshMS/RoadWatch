@@ -26,7 +26,7 @@ class AdminTestBase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin_user = get_user_model().objects.create_superuser(
-            username="moderator", email="moderator@example.com", password="test-pass-123"
+            email="moderator@example.com", full_name="Moderator", password="test-pass-123"
         )
         cls.pothole = Category.objects.create(slug="pothole", name="Pothole")
         cls.water = Category.objects.create(slug="waterlogging", name="Waterlogging")
@@ -92,13 +92,15 @@ class AdminAccessTests(AdminTestBase):
         self.assertIn("/admin/login/", response["Location"])
 
     def test_non_staff_user_is_sent_to_login(self):
-        user = get_user_model().objects.create_user(username="citizen", password="test-pass-123")
+        user = get_user_model().objects.create_user(email="citizen@example.com", full_name="Citizen", password="test-pass-123")
         self.client.force_login(user)
         response = self.client.get(ADMIN_URL)
         self.assertEqual(response.status_code, 302)
 
     def test_staff_who_are_not_administrators_are_refused(self):
-        staff = get_user_model().objects.create_user(username="helper", password="test-pass-123", is_staff=True)
+        staff = get_user_model().objects.create_user(
+            email="helper@example.com", full_name="Helper", password="test-pass-123", is_staff=True
+        )
         self.client.force_login(staff)
         for url in (ADMIN_URL, INCIDENT_URL, "/admin/map/"):
             response = self.client.get(url)
@@ -106,10 +108,12 @@ class AdminAccessTests(AdminTestBase):
             self.assertIn("/admin/login/", response["Location"], url)
 
     def test_staff_who_are_not_administrators_cannot_sign_in(self):
-        get_user_model().objects.create_user(username="helper", password="test-pass-123", is_staff=True)
+        get_user_model().objects.create_user(
+            email="helper@example.com", full_name="Helper", password="test-pass-123", is_staff=True
+        )
         self.client.logout()
         response = self.client.post(
-            "/admin/login/", {"username": "helper", "password": "test-pass-123", "next": ADMIN_URL}
+            "/admin/login/", {"username": "helper@example.com", "password": "test-pass-123", "next": ADMIN_URL}
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Only administrators can sign in here.")
@@ -117,15 +121,15 @@ class AdminAccessTests(AdminTestBase):
     def test_administrators_can_sign_in(self):
         self.client.logout()
         response = self.client.post(
-            "/admin/login/", {"username": "moderator", "password": "test-pass-123", "next": ADMIN_URL}
+            "/admin/login/", {"username": "moderator@example.com", "password": "test-pass-123", "next": ADMIN_URL}
         )
         self.assertRedirects(response, ADMIN_URL, fetch_redirect_response=False)
 
     def test_users_are_in_the_admin_but_groups_are_not(self):
         response = self.client.get(ADMIN_URL)
-        self.assertContains(response, "/admin/auth/user/")
+        self.assertContains(response, "/admin/users/user/")
         self.assertNotContains(response, "/admin/auth/group/")
-        self.assertEqual(self.client.get("/admin/auth/user/").status_code, 200)
+        self.assertEqual(self.client.get("/admin/users/user/").status_code, 200)
         self.assertEqual(self.client.get("/admin/auth/group/").status_code, 404)
 
     def test_home_address_redirects_to_the_admin(self):

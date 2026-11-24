@@ -12,7 +12,7 @@ class IncidentHistoryTestBase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.moderator = get_user_model().objects.create_user(
-            username="nusrat", password="test-pass-123", is_staff=True
+            email="nusrat@example.com", full_name="Nusrat Jahan", password="test-pass-123", is_staff=True
         )
         now = timezone.now()
         cls.incident = Incident.objects.create(

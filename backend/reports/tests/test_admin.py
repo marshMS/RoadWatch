@@ -15,10 +15,8 @@ class ReportAdminTestBase(ReportTestBase):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.citizen.first_name, cls.citizen.last_name = "Sadia", "Islam"
-        cls.citizen.save()
         cls.moderator = get_user_model().objects.create_superuser(
-            username="nusrat", email="nusrat@example.com", password="test-pass-123"
+            email="nusrat@example.com", full_name="Nusrat Jahan", password="test-pass-123"
         )
 
     def setUp(self):
