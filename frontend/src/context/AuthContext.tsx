@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import * as authApi from '@/api/auth';
-import { clearTokens, refreshAccessToken, setOnLoggedOut } from '@/api/client';
+import { refreshAccessToken, setOnLoggedOut } from '@/api/client';
+import { clearTokens } from '@/api/tokens';
 import type { RegisterPayload, User } from '@/types/auth';
 
 type AuthContextValue = {

@@ -26,9 +26,7 @@ SECRET_KEY = 'django-insecure-^j%4)(srhybq!gp7tj6p-k%-wiby42ghls&vkfc3dzotf=k6@r
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = [
-    "127.0.0.1", "localhost", "192.168.0.102"
-]
+ALLOWED_HOSTS = ['*']
 
 
 
@@ -43,6 +41,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'maps',
     'core',
+    'corsheaders',
     'rest_framework',
     'django_filters',
     'rest_framework_simplejwt',
@@ -56,6 +55,7 @@ AUTH_USER_MODEL = 'users.User'
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -129,6 +129,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+
+
+# Let web pages on any address call the API, in development only.
+# The native apps don't need CORS.
+CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 
 # Auth: JWT tokens, with sign-up/login/password reset endpoints from Djoser

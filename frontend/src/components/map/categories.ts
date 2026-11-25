@@ -31,12 +31,25 @@ export const CATEGORIES = [
 },
   { 
     slug: "construction_debris", 
-    label: "Debris", 
+    label: "Construction debris", 
     color: "#8B5E3C",
     icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench preview-icon"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>' 
 },
+  {
+    slug: "damaged_surface",
+    label: "Damaged surface",
+    color: "#475569",
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide uneven-road preview-icon"><path d="M3 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M3 11c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg>'
+  },
+  {
+    slug: "accident_obstruction",
+    label: "Accident obstruction",
+    color: "#B42318",
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car preview-icon"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>'
+  },
 ];
 
 
 export const COLOR_BY_SLUG = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.color]));
 export const ICON_BY_SLUG = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.icon]));
+export const LABEL_BY_SLUG = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.label]));

@@ -19,7 +19,6 @@ type Props = {
   banner?: ReactNode;
   onChange: (field: keyof LoginValues, value: string) => void;
   onSubmit: () => void;
-  onForgotPassword: () => void;
 };
 
 export default function LoginForm({
@@ -29,7 +28,6 @@ export default function LoginForm({
   banner,
   onChange,
   onSubmit,
-  onForgotPassword,
 }: Props) {
   const passwordRef = useRef<TextInputInstance>(null);
 
@@ -48,22 +46,19 @@ export default function LoginForm({
         returnKeyType="next"
         onSubmitEditing={() => passwordRef.current?.focus()}
       />
-      <View className="gap-1">
-        <TextField
-          ref={passwordRef}
-          label="Password"
-          value={values.password}
-          error={errors.password}
-          onChangeText={(text) => onChange('password', text)}
-          placeholder="Your password"
-          secureTextEntry
-          autoComplete="password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={onSubmit}
-        />
-        <Button variant="ghost" title="Forgot password?" onPress={onForgotPassword} className="self-end" />
-      </View>
+      <TextField
+        ref={passwordRef}
+        label="Password"
+        value={values.password}
+        error={errors.password}
+        onChangeText={(text) => onChange('password', text)}
+        placeholder="Your password"
+        secureTextEntry
+        autoComplete="password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={onSubmit}
+      />
       {banner}
       <Button title="Log in" onPress={onSubmit} loading={loading} className="w-full" />
     </View>

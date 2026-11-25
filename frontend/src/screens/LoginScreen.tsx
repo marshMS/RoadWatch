@@ -63,7 +63,6 @@ export default function LoginScreen() {
         banner={formError ? <Banner variant="error" message={formError} /> : null}
         onChange={handleChange}
         onSubmit={handleSubmit}
-        onForgotPassword={() => router.push('/forgot-password')}
       />
     </AuthLayout>
   );

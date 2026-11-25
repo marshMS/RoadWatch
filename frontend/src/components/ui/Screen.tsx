@@ -1,11 +1,6 @@
-import { styled } from 'nativewind';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { SafeAreaView as BaseSafeAreaView } from 'react-native-safe-area-context';
-
-// NativeWind only maps className on core React Native components, so wrap the
-// third-party SafeAreaView once to make `className` work on it
-const SafeAreaView = styled(BaseSafeAreaView);
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
   children: ReactNode;
