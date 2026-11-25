@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { isAxiosError } from "axios";
 
@@ -34,16 +34,19 @@ export default function IncidentDetailScreen() {
     if (!incident) return null;
 
     return ( 
-    <View style={styles.page}>
+    <ScrollView style={styles.page}>
       <Stack.Screen options={{ title: incident.title }} />
 
+      {incident.photo ? (
+        <Image source={{ uri: incident.photo }} style={styles.photo} accessibilityLabel="Photo of the problem" />
+      ) : null}
       <Text style={styles.title}>{incident.title}</Text>
       <Text style={styles.line}>{incident.category_name}</Text>
       <Text style={styles.line}>{incident.description}</Text>
       <Text style={styles.line}>
         Location: {incident.latitude.toFixed(5)}, {incident.longitude.toFixed(5)}
       </Text>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -51,6 +54,7 @@ export default function IncidentDetailScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, padding: 20, backgroundColor: "white" },
   center: { flex: 1, textAlign: "center", marginTop: 40 },
+  photo: { width: "100%", height: 220, borderRadius: 12, marginBottom: 16, backgroundColor: "#E4E9EF" },
   title: { fontSize: 22, fontWeight: "bold", marginBottom: 16 },
   line: { fontSize: 15, marginBottom: 8, color: "#333" },
 });

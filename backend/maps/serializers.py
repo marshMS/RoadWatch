@@ -17,6 +17,7 @@ class IncidentDetailViewSerializer(serializers.ModelSerializer):
             "id",
             "title", "description",
             "category", "category_name",
+            "photo",
             "latitude", "longitude",
         ]
 
@@ -24,4 +25,6 @@ class IncidentDetailViewSerializer(serializers.ModelSerializer):
 class IncidentCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Incident
-        fields = ["id", "title", "description", "category", "latitude", "longitude"]
+        fields = ["id", "title", "description", "category", "photo", "latitude", "longitude"]
+        # every new report needs a photo
+        extra_kwargs = {"photo": {"required": True, "allow_empty_file": False}}

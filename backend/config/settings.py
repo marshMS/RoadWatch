@@ -131,6 +131,11 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
+# Uploaded photos
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+
 # Let web pages on any address call the API, in development only.
 # The native apps don't need CORS.
 CORS_ALLOW_ALL_ORIGINS = DEBUG

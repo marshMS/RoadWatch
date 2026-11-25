@@ -13,6 +13,7 @@ export type Incident = {
 export type IncidentDetail = Incident & {
   description: string;
   category_name: string;
+  photo: string | null; // its URL; old incidents have none
 };
 
 // What the app sends to create an incident (POST /api/incidents/)
@@ -20,6 +21,7 @@ export type NewIncident = {
   title: string;
   description: string;
   category: string;
+  photoUri: string; // the photo file on the phone
   latitude: number;
   longitude: number;
 };

@@ -34,6 +34,8 @@ class Incident(models.Model):
     title = models.CharField(max_length=100)
     description = models.TextField()
     category = models.CharField(max_length=30, choices=Category.choices)
+    # blank because incidents made before this field have no photo
+    photo = models.ImageField(upload_to="incidents/%Y/%m/", blank=True)
     # severity = models.IntegerField(choices=Severity.choices)
     # status = models.CharField(max_length=20, choices=Status.choices, default=Status.UNCONFIRMED)
     latitude = models.FloatField()

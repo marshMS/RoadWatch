@@ -5,7 +5,7 @@ A mobile app of live road map build from citizens photo report with AI verificat
 
 Base URL in development: `http://localhost:8000` (on a phone, use your PC's LAN IP and add it to `ALLOWED_HOSTS`).
 
-- Send and receive JSON (`Content-Type: application/json`). Keep the `/` at the end of every URL.
+- Send and receive JSON (`Content-Type: application/json`), except when uploading a photo. Keep the `/` at the end of every URL.
 - Where login is required, send the access token: `Authorization: Bearer <access>`
 - The access token lasts 15 minutes, the refresh token 7 days.
 
@@ -119,6 +119,7 @@ Always responds `204`, even if the email has no account. In development the emai
 | `description` | string | Required |
 | `category` | string | Required, one of the values below |
 | `category_name` | string | Readable category label, read-only |
+| `photo` | image | Required when creating; detail returns its URL, or `null` for old incidents |
 | `latitude` | number | Required |
 | `longitude` | number | Required |
 
@@ -164,6 +165,7 @@ Response `200`:
   "description": "Deep pothole in the middle of the road.",
   "category": "pothole",
   "category_name": "Pothole",
+  "photo": "http://localhost:8000/media/incidents/2026/11/photo.jpg",
   "latitude": 23.7842,
   "longitude": 90.4305
 }
@@ -171,17 +173,18 @@ Response `200`:
 
 #### Create: `POST /api/incidents/`
 
-```json
-{
-  "title": "Pothole at Badda",
-  "description": "Deep pothole in the middle of the road.",
-  "category": "pothole",
-  "latitude": 23.7842,
-  "longitude": 90.4305
-}
-```
+Send `multipart/form-data` instead of JSON, because it includes a file:
 
-Response `201`: the same fields plus `id`. `PUT` takes the same body, and `PATCH` takes any part of it; both respond `200`. `DELETE` responds `204`.
+| Field | Example |
+|---|---|
+| `title` | `Pothole at Badda` |
+| `description` | `Deep pothole in the middle of the road.` |
+| `category` | `pothole` |
+| `photo` | an image file |
+| `latitude` | `23.7842` |
+| `longitude` | `90.4305` |
+
+Response `201`: the same fields plus `id`, with `photo` as a URL. `PUT` takes the same fields, and `PATCH` takes any of them (JSON works if there is no photo); both respond `200`. `DELETE` responds `204`.
 
 ### Errors
 

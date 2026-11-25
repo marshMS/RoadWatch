@@ -25,6 +25,12 @@ function RootNavigator() {
                 <Stack.Screen name="login" options={authOptions} />
                 <Stack.Screen name="signup" options={authOptions} />
             </Stack.Protected>
+
+            {/* Only while logged in */}
+            <Stack.Protected guard={isAuthenticated}>
+                <Stack.Screen name="camera" />
+                <Stack.Screen name="report" />
+            </Stack.Protected>
         </Stack>
     );
 }

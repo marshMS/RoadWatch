@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 
 import { getIncidents } from "@/api/incidents";
 import SidePanel from "@/components/home/SidePanel";
@@ -11,12 +12,15 @@ import Panel from "@/components/map/panel";
 import { Incident } from "@/types/incident";
 
 export default function MapScreen() {
+  // The id of the report the user has just submitted, if any
+  const { reported } = useLocalSearchParams<{ reported?: string }>();
+
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Load every incident once, when the map screen opens
+  // Load every incident once when the map opens, and again after a new report
   useEffect(() => {
     async function loadIncidents() {
       try {
@@ -27,7 +31,7 @@ export default function MapScreen() {
     }
 
     loadIncidents();
-  }, []);
+  }, [reported]);
 
   // With no category selected, show everything
   const visible =

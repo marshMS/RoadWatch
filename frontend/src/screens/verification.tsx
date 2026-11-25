@@ -5,7 +5,7 @@ import { File } from "expo-file-system";
 import { fetch } from "expo/fetch";
 import * as Loc from "expo-location";
 import * as ImageManipulator from "expo-image-manipulator";
-import { API_URL } from "@/api/api";
+import { API_URL } from "@/api/client";
 
 import Verifying from "@/components/verification/verifying";
 import VerificationSuccess from "@/components/verification/verification_success";

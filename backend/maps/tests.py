@@ -1,5 +1,11 @@
+import shutil
+import tempfile
+from io import BytesIO
+
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import override_settings
+from PIL import Image
 from rest_framework.test import APITestCase
 
 from core.models import Incident
@@ -7,8 +13,24 @@ from users.models import User
 
 URL = "/api/incidents/"
 
+# Test photos are saved here and deleted afterwards
+TEST_MEDIA = tempfile.mkdtemp()
 
+
+def make_photo():
+    """A tiny real image, like the one the app uploads"""
+    file = BytesIO()
+    Image.new("RGB", (10, 10)).save(file, "JPEG")
+    return SimpleUploadedFile("photo.jpg", file.getvalue(), content_type="image/jpeg")
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA)
 class IncidentTests(APITestCase):
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TEST_MEDIA, ignore_errors=True)
 
     # Runs before every test: one user and one incident
     def setUp(self):
@@ -31,6 +53,7 @@ class IncidentTests(APITestCase):
             "title": "Flooded road",
             "description": "Knee-deep water.",
             "category": "waterlogging",
+            "photo": make_photo(),
             "latitude": 23.780,
             "longitude": 90.400,
         }
@@ -98,6 +121,12 @@ class IncidentTests(APITestCase):
         self.assertEqual(response.data["title"], "Flooded road")
         self.assertEqual(Incident.objects.count(), 2)
 
+    def test_photo_is_saved_with_the_incident(self):
+        self.login()
+        response = self.client.post(URL, self.new_incident)
+        detail = self.client.get(f"{URL}{response.data['id']}/")
+        self.assertIn("/media/incidents/", detail.data["photo"])
+
     def test_new_incident_belongs_to_logged_in_user(self):
         self.login()
         response = self.client.post(URL, self.new_incident)
@@ -130,6 +159,20 @@ class IncidentTests(APITestCase):
         del self.new_incident["title"]
         response = self.client.post(URL, self.new_incident)
         self.assertEqual(response.status_code, 400)
+
+    def test_photo_is_required(self):
+        self.login()
+        del self.new_incident["photo"]
+        response = self.client.post(URL, self.new_incident)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("photo", response.data)
+
+    def test_file_that_is_not_a_photo_is_rejected(self):
+        self.login()
+        self.new_incident["photo"] = SimpleUploadedFile("photo.jpg", b"not an image")
+        response = self.client.post(URL, self.new_incident)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("photo", response.data)
 
     def test_wrong_category_is_rejected(self):
         self.login()

@@ -1,7 +1,9 @@
 import axios, { isAxiosError, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
-import { API_URL } from '@/api/api';
 import { clearTokens, getAccessToken, getRefreshToken, setAccessToken } from '@/api/tokens';
+
+// Address of the Django server, set in .env
+export const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 /** Every API call goes through this */
 export const api = axios.create({ baseURL: API_URL, timeout: 15000 });
@@ -63,7 +65,9 @@ async function retryWithNewToken(error: AxiosError) {
     return api(request);
   }
 
-  onLoggedOut?.();
+  // Without a saved token the login has ended. If the phone is only offline, stay logged in.
+  const savedToken = await getRefreshToken();
+  if (!savedToken) onLoggedOut?.();
   throw error;
 }
 

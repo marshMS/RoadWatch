@@ -1,90 +1,138 @@
-import { useState, useEffect } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { useState } from "react";
+import { KeyboardAvoidingView, ScrollView, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import PhotoAttachment from "@/components/Incident_report/photo_attachment";
+import { createIncident } from "@/api/incidents";
 import CategoryPicker from "@/components/Incident_report/category_picker";
-import DescriptionInput from "@/components/Incident_report/description";
-import SubmitButton from "@/components/Incident_report/submit_button";
+import LocationCard, { type Coordinates } from "@/components/Incident_report/location_card";
+import PhotoAttachment from "@/components/Incident_report/photo_attachment";
+import ReportSent from "@/components/Incident_report/report_sent";
+import Banner from "@/components/ui/Banner";
+import Button from "@/components/ui/Button";
+import TextField from "@/components/ui/TextField";
+import { getErrorMessage } from "@/utils/errors";
+import { shrinkPhoto } from "@/utils/photo";
 
-export default function Incident_Report(){
+const HEADER_HEIGHT = 64;
 
-    const { photoUri: paramPhotoUri } = useLocalSearchParams<{
-        photoUri?: string;
-    }>();
-    console.log("Photo URI received by report:", paramPhotoUri);
+type Errors = {
+    photo?: string;
+    category?: string;
+    title?: string;
+    description?: string;
+    location?: string;
+};
 
+export default function IncidentReportScreen() {
+    const insets = useSafeAreaInsets();
+    const params = useLocalSearchParams<{ photoUri?: string }>();
 
-    const [photoUri, setPhotoUri] = useState<string | null>(
-    typeof paramPhotoUri === "string"
-        ? paramPhotoUri.replace(/%/g, "%25")
-        : null
-    );
+    // The router decodes %25 to %, which breaks the file path, so encode it again
+    const photoUri = params.photoUri?.replace(/%/g, "%25");
 
-    useEffect(() => {
-        if (typeof paramPhotoUri === "string") {
-            setPhotoUri(paramPhotoUri.replace(/%/g, "%25"));
-        }
-    }, [paramPhotoUri]);
-
-    const [selectedCategory, setSelectedCategory] = useState("");
+    const [category, setCategory] = useState("");
+    const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
+    const [location, setLocation] = useState<Coordinates | null>(null);
 
-    const canSubmit =
-        photoUri !== null &&
-        selectedCategory !== "" &&
-        description.trim().length > 0;
+    const [errors, setErrors] = useState<Errors>({});
+    const [submitError, setSubmitError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [savedId, setSavedId] = useState<number | null>(null);
 
-
-    function handleSubmit() {
-        if (!canSubmit) return;
-
-        const categoryMap: Record<string, string> = {
-            "Pothole": "pothole",
-            "Road Damage": "broken_road",
-            "Waterlogging": "waterlogging",
-            "Open Drain": "open_drain",
-        };
-
-        router.replace({
-            pathname: "/verification",
-            params: {
-                photoUri,
-                category: categoryMap[selectedCategory],
-                description: description.trim(),
-            },
-        });
+    function takePhoto() {
+        // The camera is the screen before this one
+        if (router.canGoBack()) router.back();
+        else router.replace("/camera");
     }
 
+    async function handleSubmit() {
+        const newErrors: Errors = {};
+        if (!photoUri) newErrors.photo = "Take a photo of the problem.";
+        if (!category) newErrors.category = "Choose a category.";
+        if (!title.trim()) newErrors.title = "Write a short title.";
+        if (!description.trim()) newErrors.description = "Describe the problem.";
+        if (!location) newErrors.location = "We need your location.";
+
+        setErrors(newErrors);
+        setSubmitError("");
+        if (!photoUri || !location || Object.keys(newErrors).length > 0) {
+            setSubmitError("Please complete the fields marked in red.");
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            const incident = await createIncident({
+                title: title.trim(),
+                description: description.trim(),
+                category,
+                photoUri: await shrinkPhoto(photoUri),
+                latitude: location.latitude,
+                longitude: location.longitude,
+            });
+            setSavedId(incident.id);
+        } catch (error) {
+            // Everything typed stays in the form, so the user can try again
+            setSubmitError(getErrorMessage(error));
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    if (savedId !== null) {
+        return (
+            <ReportSent
+                // Telling the map about the new report makes it load the incidents again
+                onBackToMap={() => router.dismissTo({ pathname: "/", params: { reported: String(savedId) } })}
+            />
+        );
+    }
 
     return (
-        <View className="flex-1 bg-gray-950">
-            <ScrollView
-                className="flex-1"
-                contentContainerClassName="gap-6 p-5"
-                keyboardShouldPersistTaps="handled"
-            >
-                <Text className="text-2xl font-bold text-white">
-                    Report an Incident
+        <KeyboardAvoidingView
+            className="flex-1 bg-surface"
+            behavior="padding"
+            keyboardVerticalOffset={insets.top + HEADER_HEIGHT}
+        >
+            <ScrollView contentContainerClassName="gap-5 p-4 pb-8" keyboardShouldPersistTaps="handled">
+                <Text accessibilityRole="header" className="text-title-l font-extrabold text-navy">
+                    Report an incident
                 </Text>
 
-                <PhotoAttachment photoUri={photoUri} />
+                <PhotoAttachment photoUri={photoUri} error={errors.photo} onTakePhoto={takePhoto} />
 
-                <CategoryPicker
-                    selectedCategory={selectedCategory}
-                    onSelectCategory={setSelectedCategory}
+                <CategoryPicker selected={category} error={errors.category} onSelect={setCategory} />
+
+                <TextField
+                    label="Title"
+                    value={title}
+                    error={errors.title}
+                    hint={`${title.length}/100`}
+                    onChangeText={setTitle}
+                    placeholder="e.g. Road flooded, knee-deep water"
+                    maxLength={100}
                 />
 
-                <DescriptionInput
-                    description={description}
-                    onChangeDescription={setDescription}
+                <TextField
+                    label="Description"
+                    value={description}
+                    error={errors.description}
+                    hint={`${description.length}/500`}
+                    onChangeText={setDescription}
+                    placeholder="What did you see? Can cars and rickshaws still pass?"
+                    maxLength={500}
+                    multiline
+                    textAlignVertical="top"
+                    style={{ minHeight: 112, paddingTop: 12 }}
                 />
 
-                <SubmitButton
-                    disabled={!canSubmit}
-                    onPress={handleSubmit}
-                />
+                <LocationCard location={location} error={errors.location} onFound={setLocation} />
+
+                {submitError ? <Banner variant="error" message={submitError} /> : null}
+                <Button title="Submit report" onPress={handleSubmit} loading={submitting} />
             </ScrollView>
-        </View>
+        </KeyboardAvoidingView>
     );
 }
