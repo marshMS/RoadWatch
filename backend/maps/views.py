@@ -12,9 +12,7 @@ from maps.serializers import (
 
 class IncidentViewSet(ModelViewSet):
     queryset = Incident.objects.all()
-    # anyone can view the Incedent; changes need login
     permission_classes = [IsAuthenticatedOrReadOnly]
-    # /api/incidents/?category=pothole
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["category"]
 
@@ -23,4 +21,9 @@ class IncidentViewSet(ModelViewSet):
             return IncidentListSerializer
         if self.action == "retrieve":
             return IncidentDetailViewSerializer
-        return IncidentCreateSerializer 
+        return IncidentCreateSerializer
+
+    def perform_create(self, serializer):
+        # the reporter is the logged-in user, never sent by the app
+        serializer.save(user=self.request.user)
+

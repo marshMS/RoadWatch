@@ -98,6 +98,19 @@ class IncidentTests(APITestCase):
         self.assertEqual(response.data["title"], "Flooded road")
         self.assertEqual(Incident.objects.count(), 2)
 
+    def test_new_incident_belongs_to_logged_in_user(self):
+        self.login()
+        response = self.client.post(URL, self.new_incident)
+        incident = Incident.objects.get(id=response.data["id"])
+        self.assertEqual(incident.user, self.user)
+
+    def test_incident_stays_when_its_user_is_deleted(self):
+        self.login()
+        response = self.client.post(URL, self.new_incident)
+        self.user.delete()
+        incident = Incident.objects.get(id=response.data["id"])
+        self.assertIsNone(incident.user)
+
     def test_logged_in_user_can_edit(self):
         self.login()
         response = self.client.patch(self.incident_url, {"title": "Changed"})
