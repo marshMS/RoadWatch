@@ -4,19 +4,33 @@ Sign in at `/admin` with your email and password. Only administrators (superuser
 staff included, is turned away. To make someone an administrator: People → Users → open them → tick
 **Superuser status**.
 
+## How it fits together
+
+Each report sent from the app is an `Incident` (the `core` app). The admin keeps its own records beside it, in
+the `moderation` app, so the incident model and its API stay as they are:
+
+| Record | What it holds |
+| --- | --- |
+| Review | One per incident, made automatically: its status, the severity a moderator gave it, when it arrived |
+| Status history | Every status change, who made it, when and why |
+| Repair records | Repair steps (Planned, In progress, Done) with notes and after photos |
+| AI analysis | What the AI made of the photo; it only suggests |
+
+Statuses: **Unconfirmed** (new, waiting for a moderator) → **Confirmed** (checked, not fixed yet) → **Resolved**
+(fixed) or **Expired** (cleared by itself). **Rejected** is for reports that are not a real road problem.
+
 ## Setting it up locally
 
 ```
 cd backend
 ../.venv/bin/python manage.py migrate
 ../.venv/bin/python manage.py createsuperuser      # asks for an email and a full name
-../.venv/bin/python manage.py seed_demo_data       # optional: 34 incidents and 97 reports around Dhaka
+../.venv/bin/python manage.py seed_demo_data       # optional: 40 reports around Dhaka in every status
 ../.venv/bin/python manage.py runserver
 ```
 
-`seed_demo_data` only runs with `DEBUG` on, and it deletes every report and incident before adding the demo ones,
-so never point it at real data. Do not run `seed_map_demo` after it: that
-one deletes every incident first, which takes the history and repairs with it.
+`seed_demo_data` only runs with `DEBUG` on, and it deletes every incident before adding the demo ones, so never
+point it at real data. `seed_map_demo` (from the maps app) also works: its incidents arrive as Unconfirmed.
 
 ## The dashboard
 
@@ -24,54 +38,51 @@ Each tile is a count of something that needs doing; click it to open that list a
 
 | Tile | Opens |
 | --- | --- |
-| Reports to review | The review queue, pending reports only |
-| Waiting since before today | Pending reports that arrived before midnight |
-| AI disagrees with the reporter | Pending reports where the AI picked a different category |
-| Reports today | Everything sent in since midnight |
-| Incidents to confirm | Unconfirmed incidents |
+| Reports to review | Unconfirmed incidents |
+| Waiting since before today | Unconfirmed incidents that arrived before midnight |
+| AI disagrees with the reporter | Unconfirmed incidents where the AI picked a different category |
+| Received today | Everything sent in since midnight |
 | Confirmed, not fixed yet | Confirmed incidents |
 | Fixed in the last 7 days | Status changes to Resolved this week |
 | Incidents on the map | The live map |
 
-Under the tiles, **Waiting longest** lists the oldest pending reports and **Recent status changes** shows who moved
-which incident and when.
+Under the tiles, **Waiting longest** lists the oldest unconfirmed reports and **Recent status changes** shows who
+moved which incident and when.
 
 ## Daily work
 
-**Reviewing reports** (Moderation → Review queue). Pending reports sit at the top, newest first (the dashboard's **Waiting longest** shows the oldest). Each row shows
-the photo, the category the reporter chose and what the AI suggested; a suggestion in amber means the AI disagrees,
-so look twice. Tick reports and choose **Accept selected reports**, or **Reject selected reports…**, which asks for a
-note the reporter will see. Rejected reports stop counting towards their incident. The **By AI check** filter on the
-right narrows the queue to reports the AI agrees with, disagrees with, or has not checked yet.
+**Reviewing reports** (Moderation → Incidents). Unconfirmed reports sit at the top, newest first (the dashboard's
+**Waiting longest** shows the oldest). Each row shows the photo, the category the reporter chose and what the AI
+suggested; a suggestion in amber means the AI disagrees, so look twice. Tick reports and choose **Confirm selected
+incidents**, or **Reject selected incidents…**, which asks for the reason. The **By AI check** filter narrows the
+list to reports the AI agrees with, disagrees with, or has not checked yet.
 
-**Moving an incident along** (Incidents → Incidents). Change the status as the problem moves: Unconfirmed → Confirmed
-once someone has checked it, Resolved when it is fixed, Expired when it cleared by itself (water drained, a blockage
-moved). Do it on the incident's page, or tick several in the list and use **Mark selected incidents as …**. Every
-change is written to the incident's **Status changes** with your name; that list is read only.
+**Moving an incident along.** On the incident's page, under **Review**, change the status and set the severity; or
+tick several in the list and use **Mark selected incidents as …**. Every change is written to the incident's
+**Status changes** with your name; that list is read only.
 
-**Logging repairs.** On the incident's page, under **Repairs**, add a row per step (Planned, In progress, Done) with a
-short note and, when you have one, an after photo. Your name and the time are filled in for you.
+**Logging repairs.** On the incident's page, under **Repairs**, add a row per step with a short note and, when you
+have one, an after photo. Your name and the time are filled in for you.
 
 **The map.** Moderation → Live map shows every incident, coloured by status and sized by severity. Untick a status or
-pick a category to narrow it; **Show individual reports** adds a dot where each photo was taken. Click a dot for the
-details and a link to its page. Each incident's own page also has a small map of the incident and its reports.
+pick a category to narrow it, and click a dot for the photo, details and a link to its page. Each incident's page
+also has a small map with other reports within 300 m, which may be the same problem.
 
 ## Where to change what
 
 | What | Where |
 | --- | --- |
-| The kinds of problem citizens can report | Setup → Categories (the app shows this same list) |
 | Who can sign in | People → Users → Superuser status |
-| A report's category or incident, when the reporter got it wrong | Moderation → Review queue → the report |
-| An incident's status, severity or place name | Incidents → Incidents → the incident |
+| A report's title or category, when the reporter got it wrong | Moderation → Incidents → the incident |
+| An incident's status or severity | Moderation → Incidents → the incident → Review |
 
-The reporter's photo, description, location and time cannot be edited: they are the evidence. AI checks are
-read only too; the AI only suggests, it never changes a report by itself.
+The reporter's photo, description, location and account cannot be edited: they are the evidence. The categories
+are a fixed list on `Incident.Category`. AI checks are read only; the AI never changes an incident by itself.
 
 ## For the mobile app
 
 Two read-only endpoints serve the same numbers to a phone, for administrators only. Sign in with
 `POST /api/auth/jwt/create/` (email and password) and send the access token as `Authorization: Bearer <token>`.
 
-- `GET /api/moderation/dashboard/`: queue size, weekly counts, incidents by status, oldest pending reports
-- `GET /api/moderation/map/`: every incident and report as GeoJSON
+- `GET /api/moderation/dashboard/`: queue size, two-week trends, incidents by status, oldest unconfirmed reports
+- `GET /api/moderation/map/`: every incident as GeoJSON, with its status and severity
