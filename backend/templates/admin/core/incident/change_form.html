@@ -15,8 +15,8 @@
   <fieldset class="module">
     <h2>On the map</h2>
     <div id="rw-incident-map" class="rw-incident-map" data-points-id="incident-map-data"
-         role="region" aria-label="Map of this incident and its reports"></div>
-    <p class="help">The large dot is the incident. Small dots are its {{ map_points.reports|length }} report{{ map_points.reports|length|pluralize }}, where each photo was taken.</p>
+         role="region" aria-label="Map of this incident and others nearby"></div>
+    <p class="help">The large dot is this incident.{% if map_points.nearby %} The {{ map_points.nearby|length }} smaller dot{{ map_points.nearby|length|pluralize }} {{ map_points.nearby|length|pluralize:"is another report,are other reports" }} within {{ map_points.radius }} m, which may be the same problem.{% else %} No other reports within {{ map_points.radius }} m.{% endif %}</p>
   </fieldset>
   {{ map_points|json_script:"incident-map-data" }}
 {% endif %}

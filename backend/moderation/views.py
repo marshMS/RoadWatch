@@ -5,10 +5,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from core.models import Incident
-from reports.dashboard import build_dashboard
-from reports.models import Report
-from reports.permissions import IsAdministrator
-from reports.serializers import DashboardSerializer, IncidentFeatureSerializer, ReportFeatureSerializer
+from moderation.dashboard import build_dashboard
+from moderation.permissions import IsAdministrator
+from moderation.serializers import DashboardSerializer, IncidentFeatureSerializer
 
 
 class ModerationAPIView(APIView):
@@ -30,10 +29,9 @@ class ModerationDashboardView(ModerationAPIView):
 
 
 class ModerationMapView(ModerationAPIView):
-    """Every incident and report as one GeoJSON collection, for the administrator map."""
+    """Every incident as one GeoJSON collection, for the administrator map."""
 
     def get(self, request):
-        context = {"request": request}
-        incidents = IncidentFeatureSerializer(Incident.objects.select_related("category"), many=True, context=context)
-        reports = ReportFeatureSerializer(Report.objects.select_related("category"), many=True, context=context)
-        return Response({"type": "FeatureCollection", "features": [*incidents.data, *reports.data]})
+        incidents = Incident.objects.select_related("review")
+        features = IncidentFeatureSerializer(incidents, many=True, context={"request": request})
+        return Response({"type": "FeatureCollection", "features": features.data})

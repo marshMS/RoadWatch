@@ -16,7 +16,7 @@
       <legend>Incidents</legend>
       {% for value, label in statuses %}
         <label>
-          <input type="checkbox" name="status" value="{{ value }}" checked>
+          <input type="checkbox" name="status" value="{{ value }}"{% if value != "rejected" %} checked{% endif %}>
           <span class="rw-swatch rw-swatch--round rw-status--{{ value }}" aria-hidden="true"></span>
           {{ label }} <span class="rw-map-count" data-count-for="{{ value }}"></span>
         </label>
@@ -26,15 +26,11 @@
       Category
       <select name="category">
         <option value="">All categories</option>
-        {% for category in categories %}<option value="{{ category.slug }}">{{ category.name }}</option>{% endfor %}
+        {% for value, label in categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
       </select>
     </label>
-    <label class="rw-map-reports">
-      <input type="checkbox" name="reports">
-      Show individual reports
-    </label>
   </form>
-  <div id="rw-map" class="rw-map" data-source="{% url 'moderation_map_data' %}" role="region" aria-label="Map of incidents and reports"></div>
+  <div id="rw-map" class="rw-map" data-source="{% url 'moderation_map_data' %}" role="region" aria-label="Map of incidents"></div>
   <p class="rw-map-summary" aria-live="polite">Loading the map...</p>
 </div>
 {% endblock %}

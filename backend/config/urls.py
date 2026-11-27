@@ -20,7 +20,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import RedirectView
 
-from reports.admin_views import moderation_map
+from moderation.admin_views import moderation_map
 
 urlpatterns = [
     path('', RedirectView.as_view(pattern_name='admin:index')),
@@ -28,7 +28,7 @@ urlpatterns = [
     path('admin/map/', admin.site.admin_view(moderation_map), name='moderation_map'),
     path('admin/', admin.site.urls),
     path('api/', include('maps.urls')), 
-    path('api/', include('reports.urls')),
+    path('api/', include('moderation.urls')),
     # Sign-up, current user, password reset (djoser) and JWT create/refresh/verify
     path('api/auth/', include('djoser.urls')),
     path('api/auth/', include('djoser.urls.jwt')),
