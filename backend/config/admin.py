@@ -5,16 +5,14 @@ from django.urls import reverse
 
 # The sidebar, grouped by the job at hand. Entries are models ("app.Model") or plain admin pages.
 NAVIGATION = [
-    ("Moderation", ["dashboard", "reports.Report", "reports.AIAnalysis", "map"]),
-    ("Incidents", ["core.Incident", "core.StatusHistory", "core.RepairRecord"]),
-    ("Setup", ["core.Category"]),
+    ("Moderation", ["dashboard", "core.Incident", "moderation.AIAnalysis", "map"]),
+    ("Follow-up", ["moderation.StatusHistory", "moderation.RepairRecord"]),
     ("People", ["users.User"]),
 ]
 NAV_NAMES = {
-    "reports.Report": "Review queue",
-    "reports.AIAnalysis": "AI checks",
-    "core.StatusHistory": "Status changes",
-    "core.RepairRecord": "Repairs",
+    "moderation.AIAnalysis": "AI checks",
+    "moderation.StatusHistory": "Status changes",
+    "moderation.RepairRecord": "Repairs",
 }
 PAGES = {"dashboard": ("Dashboard", "admin:index"), "map": ("Live map", "moderation_map")}
 
@@ -29,13 +27,16 @@ class AdministratorLoginForm(AdminAuthenticationForm):
 class RoadWatchAdminSite(admin.AdminSite):
     """The moderation site is for administrators only: one role, full access."""
 
+    site_header = "RoadWatch Dhaka moderation"
+    site_title = "RoadWatch Dhaka admin"
+    index_title = "Moderation dashboard"
     login_form = AdministratorLoginForm
 
     def has_permission(self, request):
         return super().has_permission(request) and request.user.is_superuser
 
     def index(self, request, extra_context=None):
-        from reports.admin_views import dashboard_context  # needs the app registry ready
+        from moderation.admin_views import dashboard_context  # needs the app registry ready
 
         return super().index(request, {**dashboard_context(), **(extra_context or {})})
 
