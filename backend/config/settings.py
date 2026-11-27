@@ -43,7 +43,7 @@ INSTALLED_APPS = [
     'maps',
     'core',
     'corsheaders',
-    'reports',
+    'moderation',
     'rest_framework',
     'django_filters',
     'rest_framework_simplejwt',
