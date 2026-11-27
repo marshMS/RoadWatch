@@ -1,16 +1,5 @@
 """Reference data for the seed_demo_data command."""
 
-CATEGORIES = [
-    ("waterlogging", "Waterlogging"),
-    ("road_digging", "Road Digging"),
-    ("pothole", "Pothole"),
-    ("blocked_road", "Blocked Road"),
-    ("broken_drainage", "Broken Drainage"),
-    ("construction_debris", "Construction Debris"),
-    ("damaged_surface", "Damaged Surface"),
-    ("accident_obstruction", "Accident Obstruction"),
-]
-
 # Problems that need a crew to fix; the rest clear on their own
 REPAIRABLE = {"road_digging", "pothole", "broken_drainage", "damaged_surface"}
 
@@ -89,51 +78,43 @@ DESCRIPTIONS = {
         "Water up to the tyre rims after last night's rain.",
         "Whole lane flooded near the mosque, can't walk through.",
         "Cars stalling in the water, traffic backed up to the next signal.",
-        "",
     ],
     "road_digging": [
         "WASA has dug up half the road, only one lane open.",
         "Trench left open with no barrier or warning sign.",
         "Road cut for a gas line, mud everywhere.",
         "Digging work stopped midway, pit full of rainwater.",
-        "",
     ],
     "pothole": [
         "Big pothole right at the turn, bikes are swerving.",
         "Deep pothole full of water, very hard to see at night.",
         "Two potholes side by side in the left lane.",
         "Rickshaw overturned here this morning because of the hole.",
-        "",
     ],
     "blocked_road": [
         "Broken-down truck blocking the left lane.",
         "Road closed for a procession, traffic diverted.",
         "Bamboo barricade across the road, no one knows why.",
-        "",
     ],
     "broken_drainage": [
         "Drain cover missing on the footpath, open hole.",
         "Drain overflowing onto the road, smells terrible.",
         "Manhole lid broken, someone put a branch in it as a warning.",
-        "",
     ],
     "construction_debris": [
         "Sand and bricks dumped on half the road.",
         "Building materials piled on the footpath, people walking on the road.",
         "Rod and cement bags left outside the site since yesterday.",
-        "",
     ],
     "damaged_surface": [
         "Road surface broken up after the rain, very bumpy.",
         "Carpeting peeled off, loose gravel everywhere.",
         "Uneven patchwork, buses slowing right down.",
-        "",
     ],
     "accident_obstruction": [
         "Bus and CNG collided, police on site.",
         "Overturned pickup blocking the intersection.",
         "Motorbike accident, crowd gathered in the middle of the road.",
-        "",
     ],
 }
 
