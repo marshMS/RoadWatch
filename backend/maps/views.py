@@ -1,43 +1,29 @@
-from django.shortcuts import get_object_or_404
-from rest_framework.views import APIView
-from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.viewsets import ModelViewSet
 
 from core.models import Incident
-from maps.filters import IncidentFilter
-from maps.serializers import IncidentPropertiesSerializer
+from maps.serializers import (
+    IncidentCreateSerializer,
+    IncidentDetailViewSerializer,
+    IncidentListSerializer,
+)
 
 
-def incident_to_feature(incident):
-    return {    "type": "Feature",
-                "id": incident.id,
-                "geometry": {
-                    "type": "Point",
-                    # GeoJSON order: longitude first, then latitude
-                    "coordinates": [incident.longitude, incident.latitude],
-                },
-                "properties": IncidentPropertiesSerializer(incident).data,
-            }
+class IncidentViewSet(ModelViewSet):
+    queryset = Incident.objects.all()
+    permission_classes = [IsAuthenticatedOrReadOnly]
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["category"]
 
+    def get_serializer_class(self):
+        if self.action == "list":
+            return IncidentListSerializer
+        if self.action == "retrieve":
+            return IncidentDetailViewSerializer
+        return IncidentCreateSerializer
 
-class IncidentList(APIView):
-    def get(self, request):
-        incidents = Incident.objects.select_related("category")
-        
-        filterset = IncidentFilter(request.GET, queryset=incidents)
-        if not filterset.is_valid():
-            return Response(filterset.errors, status=400)
-        
-        features = [incident_to_feature(incident) for incident in filterset.qs]
-        
-        return Response({
-            "type": "FeatureCollection",
-            "features": features,
-        })
-        
+    def perform_create(self, serializer):
+        # the reporter is the logged-in user, never sent by the app
+        serializer.save(user=self.request.user)
 
-class IncidentDetailView(APIView):
-    def get(self, request, pk):
-        incident = get_object_or_404(Incident.objects.select_related("category"), pk=pk)
-        return Response(incident_to_feature(incident))
-
-     

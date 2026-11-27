@@ -4,9 +4,12 @@ import { View, Text, Pressable } from "react-native";
 import { router } from "expo-router";
 import { ChevronUp, ChevronDown } from "lucide-react-native";
 
+import { useAuth } from "@/context/AuthContext";
+
 
 export default function Panel() {
     const [isOpen, setIsOpen] = useState(false);
+    const { isAuthenticated } = useAuth();
 
     return (
         <View className="absolute inset-0" pointerEvents="box-none">
@@ -36,7 +39,8 @@ export default function Panel() {
                     {/* Report button */}
                     <Pressable
                         className="mt-7 flex-row items-center justify-center rounded-2xl bg-blue-600 px-5 py-4 active:bg-blue-700"
-                        onPress={() => router.push("/camera")}
+                        // Reporting needs an account
+                        onPress={() => router.push(isAuthenticated ? "/camera" : "/login")}
                     >
                         <Text className="mr-2 text-lg">📷</Text>
                         <Text className="text-base font-bold text-white">
