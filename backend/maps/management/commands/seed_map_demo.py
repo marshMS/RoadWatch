@@ -1,11 +1,9 @@
 import random
-from datetime import timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.utils import timezone
 
-from core.models import Category, Incident
+from core.models import Incident
 
 OFFSET = 0.0005  # about 50 m, so pins at the same place don't sit exactly on top of each other
 
@@ -17,6 +15,17 @@ PLACES = [
     ("North Badda", 23.7854, 90.4279),
 ]
 
+DESCRIPTIONS = {
+    Incident.Category.POTHOLE: "Deep pothole in the middle of the road. Rickshaws have to go around it.",
+    Incident.Category.WATERLOGGING: "Knee-deep water after the rain. Small cars cannot pass.",
+    Incident.Category.ROAD_DIGGING: "Road dug up for pipe work. Only one lane is open.",
+    Incident.Category.BLOCKED_ROAD: "Road is completely blocked. Use another route.",
+    Incident.Category.BROKEN_DRAINAGE: "Broken drain cover, dirty water is spilling onto the road.",
+    Incident.Category.CONSTRUCTION_DEBRIS: "Bricks and sand left on the roadside are narrowing the road.",
+    Incident.Category.DAMAGED_SURFACE: "The road surface is broken and very uneven.",
+    Incident.Category.ACCIDENT_OBSTRUCTION: "Damaged vehicles are still on the road after an accident.",
+}
+
 
 class Command(BaseCommand):
     help = "Fill the database with demo incidents."
@@ -25,60 +34,21 @@ class Command(BaseCommand):
         if not settings.DEBUG:  # for safety, refuse unless DEBUG is True
             raise CommandError("Only allowed when DEBUG is True.")
 
-        categories = []  # reference data: create if missing, reuse if present
-        for slug, name in [
-            ("pothole", "Pothole"),
-            ("waterlogging", "Waterlogging"),
-            ("road_digging", "Road Digging"),
-            ("blocked_road", "Blocked Road"),
-            ("broken_drainage", "Broken Drainage"),
-            ("construction_debris", "Construction Debris"),
-        ]:
-            category, created = Category.objects.get_or_create(slug=slug, defaults={"name": name})
-            categories.append(category)
-
         Incident.objects.all().delete()  # start clean, so running it again doesn't double the data
 
-        now = timezone.now()
         rng = random.Random(42)
-
-        statuses = (
-            [Incident.Status.UNCONFIRMED] * 9
-            + [Incident.Status.CONFIRMED] * 7
-            + [Incident.Status.RESOLVED] * 7
-            + [Incident.Status.EXPIRED] * 7
-        )
-        rng.shuffle(statuses)
-        severities = (
-            [Incident.Severity.HIGH] * 10
-            + [Incident.Severity.MEDIUM] * 10
-            + [Incident.Severity.LOW] * 10
-        )
-        rng.shuffle(severities)
+        categories = list(Incident.Category)
 
         for i in range(30):
+            category = categories[i % len(categories)]
             place_name, base_lat, base_lng = rng.choice(PLACES)
-            latitude = base_lat + rng.uniform(-OFFSET, OFFSET)
-            longitude = base_lng + rng.uniform(-OFFSET, OFFSET)
-
-            first_seen = now - timedelta(days=rng.uniform(0, 14))
-            last_seen = first_seen + (now - first_seen) * rng.random()
-
-            if statuses[i] == Incident.Status.UNCONFIRMED:
-                report_count = 1
-            else:
-                report_count = rng.randint(2, 8)
 
             Incident.objects.create(
-                category=categories[i % len(categories)],
-                place_name=place_name,
-                severity=severities[i],
-                status=statuses[i],
-                latitude=latitude,
-                longitude=longitude,
-                first_seen=first_seen,
-                last_seen=last_seen,
-                report_count=report_count,
+                title=f"{category.label} at {place_name}",
+                description=DESCRIPTIONS[category],
+                category=category,
+                latitude=base_lat + rng.uniform(-OFFSET, OFFSET),
+                longitude=base_lng + rng.uniform(-OFFSET, OFFSET),
             )
 
         self.stdout.write(self.style.SUCCESS("Created 30 demo incidents."))

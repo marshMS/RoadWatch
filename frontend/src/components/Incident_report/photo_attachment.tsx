@@ -1,36 +1,38 @@
+import { Image, Text, View } from "react-native";
 
-import { View, Text, Image } from "react-native";
+import Button from "@/components/ui/Button";
 
-type PhotoAttachmentProps = {
-    photoUri: string | null;
+type Props = {
+    photoUri?: string;
+    error?: string;
+    onTakePhoto: () => void;
 };
 
-export default function PhotoAttachment({
-    photoUri,
-}: PhotoAttachmentProps) {
+/** The photo taken with the camera */
+export default function PhotoAttachment({ photoUri, error, onTakePhoto }: Props) {
     return (
-        <View className="rounded-2xl border border-gray-700 p-4">
-            <Text className="mb-3 text-lg font-semibold text-white">
-                Incident Photo
-            </Text>
+        <View className="gap-2">
+            <Text className="text-small font-bold text-ink">Photo</Text>
 
             {photoUri ? (
                 <Image
                     source={{ uri: photoUri }}
-                    style={{ width: "100%", height: 224, backgroundColor: "#333" }}
-                    resizeMode="contain"
-                    onLoad={() => console.log("Photo loaded successfully")}
-                    onError={(event) =>
-                        console.log("Photo loading error:", event.nativeEvent.error)
-                    }
+                    accessibilityLabel="Photo of the problem"
+                    className="h-56 w-full rounded-btn bg-disabled-bg"
+                    resizeMode="cover"
                 />
             ) : (
-                <View className="h-40 items-center justify-center rounded-xl bg-gray-800">
-                    <Text className="text-gray-400">
-                        No photo attached
-                    </Text>
+                <View className="h-32 items-center justify-center rounded-btn border border-field bg-card">
+                    <Text className="text-body text-muted">No photo yet</Text>
                 </View>
             )}
+
+            <Button
+                title={photoUri ? "Retake photo" : "Take a photo"}
+                variant="secondary"
+                onPress={onTakePhoto}
+            />
+            {error ? <Text className="text-caption text-danger-ink">{error}</Text> : null}
         </View>
     );
 }

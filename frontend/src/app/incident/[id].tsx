@@ -1,1 +1,1 @@
-export { default } from "@/features/map/IncidentDetailScreen";
+export { default } from "@/screens/incident_detail";

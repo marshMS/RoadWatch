@@ -1,7 +1,7 @@
-from django.urls import path 
-from .views import IncidentDetailView, IncidentList
+from rest_framework.routers import DefaultRouter
+from .views import IncidentViewSet
 
-urlpatterns = [
-    path('incidents/', IncidentList.as_view(), name='incident_list'),
-    path('incidents/<int:pk>/', IncidentDetailView.as_view(), name="incident_detail"),
-]
+router = DefaultRouter()
+router.register("incidents", IncidentViewSet, basename="incident")
+
+urlpatterns = router.urls

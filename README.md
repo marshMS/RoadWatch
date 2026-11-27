@@ -1,2 +1,195 @@
 # RoadWatch
 A mobile app of live road map build from citizens photo report with AI verification 
+
+## API documentation
+
+Base URL in development: `http://localhost:8000` (on a phone, use your PC's LAN IP and add it to `ALLOWED_HOSTS`).
+
+- Send and receive JSON (`Content-Type: application/json`), except when uploading a photo. Keep the `/` at the end of every URL.
+- Where login is required, send the access token: `Authorization: Bearer <access>`
+- The access token lasts 15 minutes, the refresh token 7 days.
+
+### Endpoints
+
+| Method | URL | Login | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/users/` | No | Sign up |
+| POST | `/api/auth/jwt/create/` | No | Log in |
+| POST | `/api/auth/jwt/refresh/` | No | Get a new access token |
+| POST | `/api/auth/jwt/verify/` | No | Check that a token is valid |
+| GET | `/api/auth/users/me/` | Yes | Current user |
+| PATCH | `/api/auth/users/me/` | Yes | Update `full_name` or `phone` |
+| POST | `/api/auth/users/set_password/` | Yes | Change password |
+| POST | `/api/auth/users/reset_password/` | No | Request a password reset email |
+| GET | `/api/incidents/` | No | List incidents, newest first |
+| GET | `/api/incidents/?category=<category>` | No | List incidents in one category |
+| GET | `/api/incidents/<id>/` | No | One incident |
+| POST | `/api/incidents/` | Yes | Create an incident |
+| PUT | `/api/incidents/<id>/` | Yes | Replace an incident (all fields) |
+| PATCH | `/api/incidents/<id>/` | Yes | Update some fields |
+| DELETE | `/api/incidents/<id>/` | Yes | Delete an incident |
+
+### Authentication
+
+#### Sign up: `POST /api/auth/users/`
+
+`phone` is optional and must look like `01XXXXXXXXX`.
+
+```json
+{
+  "email": "user@example.com",
+  "full_name": "Test User",
+  "phone": "01712345678",
+  "password": "S3cure-pass-123",
+  "re_password": "S3cure-pass-123"
+}
+```
+
+Response `201`:
+
+```json
+{
+  "id": 1,
+  "email": "user@example.com",
+  "full_name": "Test User",
+  "phone": "01712345678"
+}
+```
+
+#### Log in: `POST /api/auth/jwt/create/`
+
+```json
+{ "email": "user@example.com", "password": "S3cure-pass-123" }
+```
+
+Response `200`:
+
+```json
+{ "refresh": "<refresh token>", "access": "<access token>" }
+```
+
+A wrong email or password returns `401`.
+
+#### Refresh: `POST /api/auth/jwt/refresh/`
+
+```json
+{ "refresh": "<refresh token>" }
+```
+
+Response `200`:
+
+```json
+{ "access": "<new access token>" }
+```
+
+#### Verify: `POST /api/auth/jwt/verify/`
+
+```json
+{ "token": "<token>" }
+```
+
+Response `200` with `{}` if the token is valid.
+
+#### Current user: `GET` or `PATCH /api/auth/users/me/`
+
+Returns the same fields as sign up. `email` is read-only.
+
+#### Change password: `POST /api/auth/users/set_password/`
+
+```json
+{ "current_password": "S3cure-pass-123", "new_password": "N3w-pass-456" }
+```
+
+Response `204`.
+
+#### Reset password: `POST /api/auth/users/reset_password/`
+
+```json
+{ "email": "user@example.com" }
+```
+
+Always responds `204`, even if the email has no account. In development the email is printed in the server console.
+
+### Incidents
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | integer | Set by the server |
+| `title` | string | Required, at most 100 characters |
+| `description` | string | Required |
+| `category` | string | Required, one of the values below |
+| `category_name` | string | Readable category label, read-only |
+| `photo` | image | Required when creating; detail returns its URL, or `null` for old incidents |
+| `latitude` | number | Required |
+| `longitude` | number | Required |
+
+| `category` | `category_name` |
+|---|---|
+| `pothole` | Pothole |
+| `waterlogging` | Waterlogging |
+| `road_digging` | Road digging |
+| `blocked_road` | Blocked road |
+| `broken_drainage` | Broken drainage |
+| `construction_debris` | Construction debris |
+| `damaged_surface` | Damaged surface |
+| `accident_obstruction` | Accident obstruction |
+
+#### List: `GET /api/incidents/`
+
+Response `200`:
+
+```json
+[
+  {
+    "id": 1,
+    "title": "Pothole at Badda",
+    "category": "pothole",
+    "latitude": 23.7842,
+    "longitude": 90.4305
+  }
+]
+```
+
+#### Filter: `GET /api/incidents/?category=pothole`
+
+Returns the same list with only that category. Use one `category` value from the table above; an unknown value returns `400`, and no value returns every incident.
+
+#### Detail: `GET /api/incidents/<id>/`
+
+Response `200`:
+
+```json
+{
+  "id": 1,
+  "title": "Pothole at Badda",
+  "description": "Deep pothole in the middle of the road.",
+  "category": "pothole",
+  "category_name": "Pothole",
+  "photo": "http://localhost:8000/media/incidents/2026/11/photo.jpg",
+  "latitude": 23.7842,
+  "longitude": 90.4305
+}
+```
+
+#### Create: `POST /api/incidents/`
+
+Send `multipart/form-data` instead of JSON, because it includes a file:
+
+| Field | Example |
+|---|---|
+| `title` | `Pothole at Badda` |
+| `description` | `Deep pothole in the middle of the road.` |
+| `category` | `pothole` |
+| `photo` | an image file |
+| `latitude` | `23.7842` |
+| `longitude` | `90.4305` |
+
+Response `201`: the same fields plus `id`, with `photo` as a URL. `PUT` takes the same fields, and `PATCH` takes any of them (JSON works if there is no photo); both respond `200`. `DELETE` responds `204`.
+
+### Errors
+
+| Status | Meaning | Example |
+|---|---|---|
+| `400` | Invalid data | `{ "category": ["\"x\" is not a valid choice."] }` |
+| `401` | Not logged in, or the token is invalid or expired | `{ "detail": "Authentication credentials were not provided." }` |
+| `404` | Not found | `{ "detail": "No Incident matches the given query." }` |
