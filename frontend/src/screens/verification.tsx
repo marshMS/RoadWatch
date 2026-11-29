@@ -1,10 +1,9 @@
 import { useEffect, useState, useRef } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import * as ImageManipulator from "expo-image-manipulator";
 import { createIncident } from "@/api/incidents";
 import { isAxiosError } from "axios";
-import { shrinkPhoto } from "@/utils/photo";
-import { getErrorMessage } from "@/utils/errors";
 
 import Verifying from "@/components/verification/verifying";
 import VerificationSuccess from "@/components/verification/verification_success";
@@ -44,23 +43,29 @@ export default function VerificationScreen() {
 
         hasSubmitted.current = true;
         async function verifyReport() {
+            console.log("VERIFY FUNCTION CALLED", Date.now());
             try {
-                if (!photoUri || !category || !title?.trim() || !description?.trim()
-                    || !latitude || !longitude
-                    || !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) {
+                if (!photoUri || !category || !latitude || !longitude) {
                     throw new Error("Missing required incident information.");
                 }
 
 
                 const safePhotoUri = photoUri.replace(/%/g, "%25");
 
-                const compressedUri = await shrinkPhoto(safePhotoUri);
+                const compressedImage = await ImageManipulator.manipulateAsync(
+                    safePhotoUri,
+                    [],
+                    {
+                        compress: 0.7,
+                        format: ImageManipulator.SaveFormat.JPEG,
+                    }
+                );
 
                 await createIncident({
                     title: title || "",
                     description: description || "",
                     category,
-                    photoUri: compressedUri,
+                    photoUri: compressedImage.uri,
                     latitude: Number(latitude),
                     longitude: Number(longitude),
                 });
@@ -83,7 +88,10 @@ export default function VerificationScreen() {
                     }
 
                     setReason(
-                        getErrorMessage(error)
+                        data?.detail ||
+                        data?.error ||
+                        error.message ||
+                        "Incident submission failed."
                     );
                 } else {
                     setReason(

@@ -3,12 +3,16 @@ import { KeyboardAvoidingView, ScrollView, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { createIncident } from "@/api/incidents";
 import CategoryPicker from "@/components/Incident_report/category_picker";
 import LocationCard, { type Coordinates } from "@/components/Incident_report/location_card";
 import PhotoAttachment from "@/components/Incident_report/photo_attachment";
+import ReportSent from "@/components/Incident_report/report_sent";
 import Banner from "@/components/ui/Banner";
 import Button from "@/components/ui/Button";
 import TextField from "@/components/ui/TextField";
+import { getErrorMessage } from "@/utils/errors";
+import { shrinkPhoto } from "@/utils/photo";
 
 const HEADER_HEIGHT = 64;
 
@@ -55,16 +59,16 @@ export default function IncidentReportScreen() {
             setSubmitError("Please complete the fields marked in red.");
             return;
         }
-
+        
         router.push({
             pathname: "/verification",
             params: {
-                photoUri: params.photoUri!,
+                photoUri: photoUri!,
                 category,
                 title: title.trim(),
                 description: description.trim(),
-                latitude: String(location.latitude),
-                longitude: String(location.longitude),
+                latitude: String(location!.latitude),
+                longitude: String(location!.longitude),
             },
         });
     }
