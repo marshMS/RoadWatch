@@ -1,6 +1,7 @@
 import shutil
 import tempfile
 from io import BytesIO
+from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -34,6 +35,18 @@ class IncidentTests(APITestCase):
 
     # Runs before every test: one user and one incident
     def setUp(self):
+        # mock the AI function so existing incident-creation 
+        # tests receive a simulated MATCH response instead of calling OpenRouter.
+        self.ai_patcher = patch(
+            "maps.views.verify_incident_category",
+            return_value={
+                "status": "MATCH",
+                "reason": "The image matches the selected category.",
+            },
+        )
+        self.mock_ai = self.ai_patcher.start()
+
+
         self.user = User.objects.create_user(
             email="user@example.com",
             password="S3cure-pass-123",
@@ -57,6 +70,10 @@ class IncidentTests(APITestCase):
             "latitude": 23.780,
             "longitude": 90.400,
         }
+    
+    def tearDown(self):
+        self.ai_patcher.stop()
+        super().tearDown()
 
     def login(self):
         self.client.force_authenticate(self.user)
