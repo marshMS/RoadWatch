@@ -20,7 +20,7 @@ export default function VerificationError({
             </Text>
 
             <Text className="mt-3 text-center text-gray-400">
-                We couldn't verify your report because of a connection problem.
+                {"We couldn't verify your report because of a connection problem."}
             </Text>
 
             <View className="mt-6 w-full rounded-xl border border-gray-700 bg-gray-900 p-4">

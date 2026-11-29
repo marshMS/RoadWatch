@@ -1,5 +1,7 @@
 import logging
 
+from django.db import transaction
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
@@ -7,6 +9,7 @@ from rest_framework.viewsets import ModelViewSet
 
 from ai.openrouter import verify_incident_category
 from core.models import Incident
+from moderation.models import AIAnalysis
 from maps.serializers import (
     IncidentCreateSerializer,
     IncidentDetailViewSerializer,
@@ -56,6 +59,15 @@ class IncidentViewSet(ModelViewSet):
                 "verification": result,
             })
 
-        # Save only after successful AI verification
-        serializer.save(user=self.request.user)
+        # AI verifies the evidence; a moderator still decides the review status.
+        # Keep the submission and its AI result together so the admin can show both.
+        with transaction.atomic():
+            incident = serializer.save(user=self.request.user)
+            AIAnalysis.objects.create(
+                incident=incident,
+                status=AIAnalysis.Status.DONE,
+                suggested_category=category,
+                raw_response=result,
+                completed_at=timezone.now(),
+            )
 
