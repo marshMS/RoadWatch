@@ -10,6 +10,7 @@ from PIL import Image
 from rest_framework.test import APITestCase
 
 from core.models import Incident
+from moderation.models import AIAnalysis, Review, Status
 from users.models import User
 
 URL = "/api/incidents/"
@@ -35,7 +36,7 @@ class IncidentTests(APITestCase):
 
     # Runs before every test: one user and one incident
     def setUp(self):
-        # mock the AI function so existing incident-creation 
+        # Mock AI so submission tests never call the external provider.
         # tests receive a simulated MATCH response instead of calling OpenRouter.
         self.ai_patcher = patch(
             "maps.views.verify_incident_category",
@@ -45,6 +46,7 @@ class IncidentTests(APITestCase):
             },
         )
         self.mock_ai = self.ai_patcher.start()
+        self.addCleanup(self.ai_patcher.stop)
 
 
         self.user = User.objects.create_user(
@@ -70,11 +72,6 @@ class IncidentTests(APITestCase):
             "latitude": 23.780,
             "longitude": 90.400,
         }
-    
-    def tearDown(self):
-        self.ai_patcher.stop()
-        super().tearDown()
-
     def login(self):
         self.client.force_authenticate(self.user)
 
@@ -149,6 +146,73 @@ class IncidentTests(APITestCase):
         response = self.client.post(URL, self.new_incident)
         incident = Incident.objects.get(id=response.data["id"])
         self.assertEqual(incident.user, self.user)
+
+    def test_verified_submission_reaches_moderation_with_its_ai_result(self):
+        self.login()
+        response = self.client.post(URL, self.new_incident)
+        self.assertEqual(response.status_code, 201)
+        incident = Incident.objects.get(pk=response.data["id"])
+        self.assertEqual(incident.review.status, Status.UNCONFIRMED)
+        self.assertIsNone(incident.review.severity)
+        self.assertEqual(incident.ai_analysis.status, AIAnalysis.Status.DONE)
+        self.assertEqual(incident.ai_analysis.suggested_category, "waterlogging")
+        self.assertEqual(incident.ai_analysis.raw_response, self.mock_ai.return_value)
+        self.assertIsNotNone(incident.ai_analysis.completed_at)
+        self.mock_ai.assert_called_once()
+        self.assertEqual(self.mock_ai.call_args.args[1], "Waterlogging")
+
+        administrator = User.objects.create_superuser(
+            email="admin@example.com", password="Test-pass-123", full_name="Administrator",
+        )
+        self.client.force_authenticate(administrator)
+        dashboard = self.client.get("/api/moderation/dashboard/")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(dashboard.data["pending_reports"], 2)
+        features = self.client.get("/api/moderation/map/").data["features"]
+        point = next(feature for feature in features if feature["properties"]["id"] == incident.pk)
+        self.assertEqual(point["properties"]["status"], "unconfirmed")
+
+        self.client.force_login(administrator)
+        self.assertContains(self.client.get("/admin/core/incident/"), "Flooded road")
+        self.assertContains(self.client.get("/admin/moderation/aianalysis/"), "Flooded road")
+        self.assertContains(
+            self.client.get(f"/admin/core/incident/{incident.pk}/change/"),
+            "The image matches the selected category.",
+        )
+
+    def test_mismatch_and_uncertain_do_not_create_moderation_records(self):
+        self.login()
+        before = (Incident.objects.count(), Review.objects.count(), AIAnalysis.objects.count())
+        for verdict in ("MISMATCH", "UNCERTAIN"):
+            with self.subTest(verdict=verdict):
+                result = {"status": verdict, "reason": "The selected category is not clearly visible."}
+                self.mock_ai.return_value = result
+                self.new_incident["photo"] = make_photo()
+                response = self.client.post(URL, self.new_incident)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.data["verification"], result)
+                self.assertEqual(
+                    (Incident.objects.count(), Review.objects.count(), AIAnalysis.objects.count()), before,
+                )
+
+    def test_ai_failure_returns_503_without_saving_a_submission(self):
+        self.login()
+        self.mock_ai.side_effect = TimeoutError("Provider timed out")
+        with self.assertLogs("maps.views", level="ERROR"):
+            response = self.client.post(URL, self.new_incident)
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(Incident.objects.count(), 1)
+        self.assertEqual(Review.objects.count(), 1)
+        self.assertFalse(AIAnalysis.objects.exists())
+
+    def test_analysis_save_failure_rolls_back_incident_and_review(self):
+        self.login()
+        with patch("maps.views.AIAnalysis.objects.create", side_effect=RuntimeError("Database failure")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(URL, self.new_incident)
+        self.assertEqual(Incident.objects.count(), 1)
+        self.assertEqual(Review.objects.count(), 1)
+        self.assertFalse(AIAnalysis.objects.exists())
 
     def test_incident_stays_when_its_user_is_deleted(self):
         self.login()
