@@ -51,6 +51,7 @@ export default function AreaSearchBar({ onSelect }: Props) {
   return (
     <View style={styles.wrapper}>
       <TextInput
+        autoFocus
         value={query}
         onChangeText={(text) => {
           setQuery(text);
@@ -79,7 +80,7 @@ export default function AreaSearchBar({ onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { position: "absolute", top: 12, left: 64, right: 12 },
+  wrapper: {},
   input: {
     backgroundColor: "#18181B",
     color: "white",

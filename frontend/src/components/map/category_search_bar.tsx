@@ -73,7 +73,7 @@ export default function CategorySearchBar({ options, selected, onToggle }: Props
 }
 
 const styles = StyleSheet.create({
-  wrapper: { position: "absolute", top: 64, left: 64, right: 12 },
+  wrapper: {},
   input: {
     backgroundColor: "#18181B",
     color: "white",

@@ -4,11 +4,14 @@ import { useLocalSearchParams } from "expo-router";
 
 import { getIncidents } from "@/api/incidents";
 import SidePanel from "@/components/home/SidePanel";
-import AreaSearchBar from "@/components/map/area_search_bar"; 
+
 import { getCategories } from "@/api/categories";
-import CategorySearchBar from "@/components/map/category_search_bar";
 import { CATEGORIES } from "@/components/map/categories";
 import { Category } from "@/types/category";
+
+import SearchButton from "@/components/map/search_button";
+import SearchPanel from "@/components/map/search_panel";
+
 import IncidentCard from "@/components/map/incident_card";
 import MapView from "@/components/map/map_view";
 import MenuButton from "@/components/map/menu_button";
@@ -26,6 +29,7 @@ export default function MapScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusArea, setFocusArea] = useState<Area | null>(null); 
   const [categoryOptions, setCategoryOptions] = useState<Category[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // Load every incident once when the map opens, and again after a new report
   useEffect(() => {
@@ -91,8 +95,16 @@ export default function MapScreen() {
       )}
 
     <MenuButton onPress={() => setMenuOpen(true)} />
-    <CategorySearchBar options={categoryOptions} selected={categories} onToggle={toggleCategory} />
-    <AreaSearchBar onSelect={showArea} />
+    <SearchButton onPress={() => setSearchOpen(true)} activeFilters={categories.length} />
+    <SearchPanel
+      visible={searchOpen}
+      onClose={() => setSearchOpen(false)}
+      onSelectArea={showArea}
+      categoryOptions={categoryOptions}
+      selectedCategories={categories}
+      onToggleCategory={toggleCategory}
+      onClearCategories={() => setCategories([])}
+    />
     <SidePanel visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
   );
