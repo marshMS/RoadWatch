@@ -4,11 +4,16 @@ import { useLocalSearchParams } from "expo-router";
 
 import { getIncidents } from "@/api/incidents";
 import SidePanel from "@/components/home/SidePanel";
-import CategoryChips from "@/components/map/category_chips";
+import AreaSearchBar from "@/components/map/area_search_bar"; 
+import { getCategories } from "@/api/categories";
+import CategorySearchBar from "@/components/map/category_search_bar";
+import { CATEGORIES } from "@/components/map/categories";
+import { Category } from "@/types/category";
 import IncidentCard from "@/components/map/incident_card";
 import MapView from "@/components/map/map_view";
 import MenuButton from "@/components/map/menu_button";
 import Panel from "@/components/map/panel";
+import { Area } from "@/types/area"; 
 import { Incident } from "@/types/incident";
 
 export default function MapScreen() {
@@ -19,6 +24,8 @@ export default function MapScreen() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [focusArea, setFocusArea] = useState<Area | null>(null); 
+  const [categoryOptions, setCategoryOptions] = useState<Category[]>([]);
 
   // Load every incident once when the map opens, and again after a new report
   useEffect(() => {
@@ -32,6 +39,20 @@ export default function MapScreen() {
 
     loadIncidents();
   }, [reported]);
+
+  useEffect(() => {
+  async function loadCategories() {
+    try {
+      setCategoryOptions(await getCategories());
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+      // still usable offline: fall back to the app's own list
+      setCategoryOptions(CATEGORIES.map((c) => ({ value: c.slug, label: c.label })));
+    }
+  }
+
+  loadCategories();
+  }, []);
 
   // With no category selected, show everything
   const visible =
@@ -49,12 +70,18 @@ export default function MapScreen() {
     }
   }
 
+  function showArea(area: Area) {
+    setSelectedId(null);       // close any open card
+    setFocusArea({ ...area }); // a new object every time, so choosing the same area again still moves the map
+  }
+
   return (
     <View style={{ flex: 1 }}>
       <MapView
         incidents={visible}
         onIncidentPress={setSelectedId}
         onMapPress={() => setSelectedId(null)}
+        focusArea={focusArea}
       />
 
       {selected ? (
@@ -63,9 +90,10 @@ export default function MapScreen() {
         <Panel />
       )}
 
-      <CategoryChips selected={categories} onToggle={toggleCategory} />
-      <MenuButton onPress={() => setMenuOpen(true)} />
-      <SidePanel visible={menuOpen} onClose={() => setMenuOpen(false)} />
+    <MenuButton onPress={() => setMenuOpen(true)} />
+    <CategorySearchBar options={categoryOptions} selected={categories} onToggle={toggleCategory} />
+    <AreaSearchBar onSelect={showArea} />
+    <SidePanel visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
   );
 }

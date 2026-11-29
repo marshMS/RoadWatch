@@ -1,5 +1,7 @@
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
 from core.models import Incident
@@ -24,6 +26,13 @@ class IncidentViewSet(ModelViewSet):
         return IncidentCreateSerializer
 
     def perform_create(self, serializer):
-        # the reporter is the logged-in user, never sent by the app
         serializer.save(user=self.request.user)
 
+
+class CategoryListView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response(
+            [{"value": value, "label": label} for value, label in Incident.Category.choices]
+        )
