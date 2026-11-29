@@ -38,6 +38,8 @@ export default function IncidentReportScreen() {
 
     const [errors, setErrors] = useState<Errors>({});
     const [submitError, setSubmitError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [savedId, setSavedId] = useState<number | null>(null);
 
     function takePhoto() {
         // The camera is the screen before this one
@@ -45,7 +47,7 @@ export default function IncidentReportScreen() {
         else router.replace("/camera");
     }
 
-    function handleSubmit() {
+    async function handleSubmit() {
         const newErrors: Errors = {};
         if (!photoUri) newErrors.photo = "Take a photo of the problem.";
         if (!category) newErrors.category = "Choose a category.";
@@ -59,18 +61,33 @@ export default function IncidentReportScreen() {
             setSubmitError("Please complete the fields marked in red.");
             return;
         }
-        
-        router.push({
-            pathname: "/verification",
-            params: {
-                photoUri: photoUri!,
-                category,
+
+        setSubmitting(true);
+        try {
+            const incident = await createIncident({
                 title: title.trim(),
                 description: description.trim(),
-                latitude: String(location!.latitude),
-                longitude: String(location!.longitude),
-            },
-        });
+                category,
+                photoUri: await shrinkPhoto(photoUri),
+                latitude: location.latitude,
+                longitude: location.longitude,
+            });
+            setSavedId(incident.id);
+        } catch (error) {
+            // Everything typed stays in the form, so the user can try again
+            setSubmitError(getErrorMessage(error));
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    if (savedId !== null) {
+        return (
+            <ReportSent
+                // Telling the map about the new report makes it load the incidents again
+                onBackToMap={() => router.dismissTo({ pathname: "/", params: { reported: String(savedId) } })}
+            />
+        );
     }
 
     return (
@@ -114,7 +131,7 @@ export default function IncidentReportScreen() {
                 <LocationCard location={location} error={errors.location} onFound={setLocation} />
 
                 {submitError ? <Banner variant="error" message={submitError} /> : null}
-                <Button title="Submit report" onPress={handleSubmit}/>
+                <Button title="Submit report" onPress={handleSubmit} loading={submitting} />
             </ScrollView>
         </KeyboardAvoidingView>
     );

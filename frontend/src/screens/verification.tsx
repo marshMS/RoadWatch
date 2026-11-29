@@ -1,9 +1,11 @@
 import { useEffect, useState, useRef } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import { File } from "expo-file-system";
+import { fetch } from "expo/fetch";
+import * as Loc from "expo-location";
 import * as ImageManipulator from "expo-image-manipulator";
-import { createIncident } from "@/api/incidents";
-import { isAxiosError } from "axios";
+import { API_URL } from "@/api/client";
 
 import Verifying from "@/components/verification/verifying";
 import VerificationSuccess from "@/components/verification/verification_success";
@@ -19,14 +21,11 @@ type VerificationStatus =
 
 
 export default function VerificationScreen() {
-    const { photoUri, category, title, description, latitude, longitude } =
+    const { photoUri, category, description } =
         useLocalSearchParams<{
             photoUri: string;
             category: string;
-            title: string;
             description: string;
-            latitude: string;
-            longitude: string;
         }>();
 
     const [status, setStatus] =
@@ -45,9 +44,25 @@ export default function VerificationScreen() {
         async function verifyReport() {
             console.log("VERIFY FUNCTION CALLED", Date.now());
             try {
-                if (!photoUri || !category || !latitude || !longitude) {
-                    throw new Error("Missing required incident information.");
+                if (!photoUri || !category) {
+                    throw new Error("Missing photo or incident category.");
                 }
+
+                const { status: permissionStatus } =
+                    await Loc.requestForegroundPermissionsAsync();
+
+                if (permissionStatus !== "granted") {
+                    throw new Error("Location permission is required.");
+                }
+
+                const location = await Loc.getCurrentPositionAsync({
+                    accuracy: Loc.Accuracy.Balanced,
+                });
+
+                const latitude = location.coords.latitude;
+                const longitude = location.coords.longitude;
+
+                const formData = new FormData();
 
 
                 const safePhotoUri = photoUri.replace(/%/g, "%25");
@@ -61,52 +76,68 @@ export default function VerificationScreen() {
                     }
                 );
 
-                await createIncident({
-                    title: title || "",
-                    description: description || "",
-                    category,
-                    photoUri: compressedImage.uri,
-                    latitude: Number(latitude),
-                    longitude: Number(longitude),
-                });
+                console.log("Compressed image URI:", compressedImage.uri);
 
-                setReason("");
-                setStatus("MATCH");
+                const imageFile = new File(compressedImage.uri);
+                console.log("Compressed file exists:", imageFile.exists);
+                console.log("Compressed file size:", imageFile.size);
 
-            } catch (error) {
-                if (isAxiosError(error)) {
-                    const data = error.response?.data;
-                    const verification = data?.verification;
 
-                    if (
-                        verification &&
-                        ["MISMATCH", "UNCERTAIN"].includes(verification.status)
-                    ) {
-                        setReason(verification.reason || "Image verification failed.");
-                        setStatus(verification.status);
-                        return;
+                console.log("Safe photo URI:", safePhotoUri);
+                console.log("File exists:", imageFile.exists);
+                console.log("File size:", imageFile.size);
+
+                formData.append("image", imageFile);
+
+                formData.append("category", category);
+
+                formData.append("description", description || "");
+                formData.append("latitude", String(latitude));
+                formData.append("longitude", String(longitude));
+
+                const response = await fetch(
+                    `${API_URL}/api/validate/`,
+                    {
+                        method: "POST",
+                        body: formData,
                     }
+                );
 
-                    setReason(
-                        data?.detail ||
-                        data?.error ||
-                        error.message ||
-                        "Incident submission failed."
-                    );
-                } else {
-                    setReason(
-                        error instanceof Error
-                            ? error.message
-                            : "Something went wrong."
+                const result = await response.json();
+
+                console.log("Backend response:", result);
+                console.log("File size:", imageFile.size);
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.error || "AI verification service failed."
                     );
                 }
+
+                setReason(result.reason || "");
+
+                if (
+                    ["MATCH", "MISMATCH", "UNCERTAIN"].includes(
+                        result.verdict
+                    )
+                ) {
+                    setStatus(result.verdict);
+                } else {
+                    throw new Error("Invalid verification response.");
+                }
+            } catch (error) {
+                setReason(
+                    error instanceof Error
+                        ? error.message
+                        : "Something went wrong."
+                );
 
                 setStatus("ERROR");
             }
         }
 
         verifyReport();
-    }, [photoUri, category, title, description, latitude, longitude]);
+    }, [photoUri, category, description]);
 
     return (
         <View className="flex-1 bg-gray-950">
