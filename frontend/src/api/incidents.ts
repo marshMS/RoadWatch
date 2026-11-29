@@ -29,7 +29,7 @@ export async function createIncident(incident: NewIncident) {
   const photo = { uri: incident.photoUri, name: 'photo.jpg', type: 'image/jpeg' };
   form.append('photo', photo as unknown as Blob);
 
-  // Allow upload time as well as the backend's 60-second AI verification request.
-  const { data } = await api.post<Incident>('/api/incidents/', form, { timeout: 120000 });
+  // Uploading can be slow on mobile data, so wait up to a minute
+  const { data } = await api.post<Incident>('/api/incidents/', form, { timeout: 60000 });
   return data;
 }

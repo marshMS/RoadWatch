@@ -113,8 +113,4 @@ Rules:
 | `401` | Not logged in, or the login has ended |
 | `404` | Wrong URL, or that incident doesn't exist |
 
-The report form opens `screens/verification.tsx`, which compresses the photo and calls `createIncident`.
-The backend verifies the photo before saving. A `400` response containing `verification` explains a
-`MISMATCH` or `UNCERTAIN` verdict; `503` means AI verification was unavailable. A successful submission
-appears in the admin as Unconfirmed with its AI result attached. Upload requests allow two minutes for
-the photo upload and the backend's AI request.
+`screens/verification.tsx` doesn't use this folder's functions. It calls `/api/validate/`, which the backend doesn't have yet, and the report form no longer opens it.

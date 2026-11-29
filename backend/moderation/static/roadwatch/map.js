@@ -35,7 +35,13 @@
 
   function baseMap(container, options = {}) {
     const map = L.map(container, options).setView(DHAKA, 12);
-    L.tileLayer(OSM_TILES, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(map);
+    L.tileLayer(OSM_TILES, {
+      maxZoom: 19,
+      attribution: OSM_ATTRIBUTION,
+      // OSM requires a Referer; Django's same-origin default omits it for tiles.
+      // Send only the site origin to OSM, without exposing the admin page path.
+      referrerPolicy: "strict-origin-when-cross-origin",
+    }).addTo(map);
     return map;
   }
 
