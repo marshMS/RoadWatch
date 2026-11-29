@@ -16,6 +16,14 @@ the `moderation` app, so the incident model and its API stay as they are:
 | Repair records | Repair steps (Planned, In progress, Done) with notes and after photos |
 | AI analysis | What the AI made of the photo; it only suggests |
 
+Submissions through `/api/incidents/` first use dev's OpenRouter category check. A matching photo creates the
+incident, an Unconfirmed review, and a completed AI analysis containing the verdict and reason. The AI does not
+confirm the incident or set its severity. Mismatched or uncertain photos are refused before saving; a provider
+failure returns 503. These refused submissions do not appear in the moderation queue.
+
+Configure `OPENROUTER_API_KEY` and an image-capable `OPENROUTER_MODEL` in `backend/.env` (see `.env.example`).
+The automated tests mock the provider; a real submission needs working credentials and provider access.
+
 Statuses: **Unconfirmed** (new, waiting for a moderator) → **Confirmed** (checked, not fixed yet) → **Resolved**
 (fixed) or **Expired** (cleared by itself). **Rejected** is for reports that are not a real road problem.
 
