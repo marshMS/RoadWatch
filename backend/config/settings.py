@@ -56,7 +56,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'djoser',
     'users',
-    'places'
+    'places',
     'ai',
 ]
 
