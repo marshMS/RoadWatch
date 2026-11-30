@@ -1,0 +1,34 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }}{% endblock %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+  <li><a href="{% url 'admin:index' %}">{% translate 'Home' %}</a></li>
+  <li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+  <li aria-current="page">{{ title }}</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+<p>The following incidents will be rejected:</p>
+<ul>
+  {% for incident in incidents %}
+    <li>#{{ incident.pk }} {{ incident.title }} · {{ incident.get_category_display }}</li>
+  {% endfor %}
+</ul>
+
+<form method="post">{% csrf_token %}
+  {{ form.as_div }}
+  {% for incident in incidents %}
+    <input type="hidden" name="_selected_action" value="{{ incident.pk }}">
+  {% endfor %}
+  <input type="hidden" name="action" value="reject_incidents">
+  <input type="hidden" name="confirm" value="yes">
+  <div class="submit-row">
+    <input type="submit" value="Reject incidents">
+    <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link">Cancel</a>
+  </div>
+</form>
+{% endblock %}

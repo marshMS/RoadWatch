@@ -1,13 +1,29 @@
+import logging
+
+from django.db import transaction
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.viewsets import ModelViewSet
 
+from ai.openrouter import verify_incident_category
 from core.models import Incident
+from moderation.models import AIAnalysis
 from maps.serializers import (
     IncidentCreateSerializer,
     IncidentDetailViewSerializer,
     IncidentListSerializer,
 )
+
+
+logger = logging.getLogger(__name__)
+
+
+class AIVerificationUnavailable(APIException):
+    status_code = 503
+    default_detail = "AI verification is currently unavailable."
+    default_code = "ai_verification_unavailable"
 
 
 class IncidentViewSet(ModelViewSet):
@@ -24,6 +40,34 @@ class IncidentViewSet(ModelViewSet):
         return IncidentCreateSerializer
 
     def perform_create(self, serializer):
-        # the reporter is the logged-in user, never sent by the app
-        serializer.save(user=self.request.user)
+        image = serializer.validated_data["photo"]
+        category = serializer.validated_data["category"]
+
+        category_label = Incident.Category(category).label
+
+        try:
+            result = verify_incident_category(
+                image,
+                category_label,
+            )
+        except Exception as exc:
+            logger.exception("AI verification failed")
+            raise AIVerificationUnavailable() from exc
+
+        if result["status"] != "MATCH":
+            raise ValidationError({
+                "verification": result,
+            })
+
+        # AI verifies the evidence; a moderator still decides the review status.
+        # Keep the submission and its AI result together so the admin can show both.
+        with transaction.atomic():
+            incident = serializer.save(user=self.request.user)
+            AIAnalysis.objects.create(
+                incident=incident,
+                status=AIAnalysis.Status.DONE,
+                suggested_category=category,
+                raw_response=result,
+                completed_at=timezone.now(),
+            )
 
