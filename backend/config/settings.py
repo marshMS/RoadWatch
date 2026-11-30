@@ -39,14 +39,19 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'maps',
-    'core',
+
+    #3rd party apps
     'corsheaders',
     'rest_framework',
     'django_filters',
     'rest_framework_simplejwt',
     'djoser',
+
+    #local apps
+    'maps',
+    'core',
     'users',
+    'community',
 ]
 
 # Log in with email instead of username (see users/models.py)
