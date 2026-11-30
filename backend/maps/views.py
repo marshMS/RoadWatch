@@ -21,20 +21,16 @@ from maps.serializers import (
 
 logger = logging.getLogger(__name__)
 
-
 class AIVerificationUnavailable(APIException):
     status_code = 503
     default_detail = "AI verification is currently unavailable."
     default_code = "ai_verification_unavailable"
-
 
 class IncidentViewSet(ModelViewSet):
     queryset = Incident.objects.all()
     permission_classes = [IsAuthenticatedOrReadOnly]
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["category"]
-
-    http_method_names = ["get", "post", "head", "options"]
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -58,7 +54,7 @@ class IncidentViewSet(ModelViewSet):
             logger.exception("AI verification failed")
             raise AIVerificationUnavailable() from exc
 
-        if result.get("status") != "MATCH":
+        if result["status"] != "MATCH":
             raise ValidationError({
                 "verification": result,
             })
@@ -74,7 +70,6 @@ class IncidentViewSet(ModelViewSet):
                 raw_response=result,
                 completed_at=timezone.now(),
             )
-
 
 class CategoryListView(APIView):
     permission_classes = [AllowAny]

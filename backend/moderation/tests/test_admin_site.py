@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from moderation.models import AIAnalysis, RepairRecord, StatusHistory
 from moderation.tests.base import PASSWORD, ModerationTestCase, make_user
+from places.models import Area
 
 ADMIN_URL = "/admin/"
 USER_URL = "/admin/users/user/"
@@ -70,6 +71,8 @@ class EveryAdminPageTests(ModerationTestCase):
         StatusHistory.objects.create(incident=self.old, from_status="unconfirmed", to_status="confirmed")
         RepairRecord.objects.create(incident=self.checked, created_by=self.moderator)
         AIAnalysis.objects.create(incident=self.old)
+        # one row per registered model, so its change page has something to open
+        Area.objects.create(name="Test Area", min_lat=23.70, max_lat=23.80, min_lng=90.40, max_lng=90.50)
 
     def test_list_add_and_change_pages_open(self):
         request = self.client.get(ADMIN_URL).wsgi_request
