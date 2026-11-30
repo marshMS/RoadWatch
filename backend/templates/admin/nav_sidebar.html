@@ -1,0 +1,20 @@
+{% load i18n %}
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="{% translate 'Toggle navigation' %}"></button>
+<nav class="sticky" id="nav-sidebar" aria-label="{% translate 'Sidebar' %}">
+  <input type="search" id="nav-filter"
+         placeholder="{% translate 'Start typing to filter…' %}"
+         aria-label="{% translate 'Filter navigation items' %}">
+  {% for section in available_apps %}
+    <div class="module rw-nav-{{ section.app_label }}">
+      <table>
+        <caption>{{ section.name }}</caption>
+        {% for item in section.models %}
+          <tr class="model-{{ item.object_name|lower }}{% if item.current %} current-model{% endif %}">
+            <th scope="row"><a href="{{ item.admin_url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.name }}</a></th>
+            <td>{% if item.add_url %}<a href="{{ item.add_url }}" class="addlink">{% translate 'Add' %}</a>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    </div>
+  {% endfor %}
+</nav>
