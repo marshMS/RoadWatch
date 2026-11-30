@@ -33,7 +33,7 @@ SECRET_KEY = 'django-insecure-^j%4)(srhybq!gp7tj6p-k%-wiby42ghls&vkfc3dzotf=k6@r
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.0.106"]
 
 
 
@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'djoser',
     'users',
+    'places',
     'ai',
 ]
 

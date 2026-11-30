@@ -100,6 +100,17 @@ export const mapHtml = `
           send({ type: "pageError", message: String(err), line: "showIncidents" });
         }
       };
+      // The app calls this to show a whole area
+      window.fitArea = function (area) {
+        try {
+          map.fitBounds(
+            [[area.min_lat, area.min_lng], [area.max_lat, area.max_lng]],
+            { padding: [24, 24] }   
+          );
+        } catch (err) {
+          send({ type: "pageError", message: String(err), line: "fitArea" });
+        }
+      };
     </script>
   </body>
 </html>

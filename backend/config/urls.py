@@ -32,6 +32,7 @@ urlpatterns = [
     # Sign-up, current user, password reset (djoser) and JWT create/refresh/verify
     path('api/auth/', include('djoser.urls')),
     path('api/auth/', include('djoser.urls.jwt')),
+    path("api/", include("places.urls")),
 ]
 
 # Show uploaded photos in development (does nothing when DEBUG is off)

@@ -3,9 +3,11 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.response import Response
 from rest_framework.exceptions import APIException, ValidationError
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticatedOrReadOnly, AllowAny
 from rest_framework.viewsets import ModelViewSet
+from rest_framework.views import APIView
 
 from ai.openrouter import verify_incident_category
 from core.models import Incident
@@ -19,12 +21,10 @@ from maps.serializers import (
 
 logger = logging.getLogger(__name__)
 
-
 class AIVerificationUnavailable(APIException):
     status_code = 503
     default_detail = "AI verification is currently unavailable."
     default_code = "ai_verification_unavailable"
-
 
 class IncidentViewSet(ModelViewSet):
     queryset = Incident.objects.all()
@@ -71,3 +71,10 @@ class IncidentViewSet(ModelViewSet):
                 completed_at=timezone.now(),
             )
 
+class CategoryListView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response(
+            [{"value": value, "label": label} for value, label in Incident.Category.choices]
+        )

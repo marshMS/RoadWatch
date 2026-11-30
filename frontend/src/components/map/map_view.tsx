@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type Ref } from "react";
 import { WebView as BaseWebView, type WebViewProps } from "react-native-webview";
 
+import { Area } from "@/types/area";
 import { Incident } from "@/types/incident";
 import { mapHtml } from "./map_html";
 
@@ -13,10 +14,11 @@ type Props = {
   incidents: Incident[];
   onIncidentPress: (id: number) => void;
   onMapPress: () => void;
+  focusArea?: Area | null;   // when set, the map zooms to fit this area
 };
 
 /** The Leaflet map with one pin per incident */
-export default function MapView({ incidents, onIncidentPress, onMapPress }: Props) {
+export default function MapView({ incidents, onIncidentPress, onMapPress, focusArea }: Props) {
   const webviewRef = useRef<MapPage>(null);
   const [ready, setReady] = useState(false);
 
@@ -26,6 +28,12 @@ export default function MapView({ incidents, onIncidentPress, onMapPress }: Prop
     if (!ready) return;
     webviewRef.current?.injectJavaScript(`window.showIncidents(${pins}); true;`);
   }, [pins, ready]);
+
+  // Move the map when an area is chosen in the search bar
+  useEffect(() => {
+    if (!focusArea || !ready) return;
+    webviewRef.current?.injectJavaScript(`window.fitArea(${JSON.stringify(focusArea)}); true;`);
+  }, [focusArea, ready]);
 
   // Messages sent by the map page
   const handleMessage: WebViewProps["onMessage"] = (event) => {

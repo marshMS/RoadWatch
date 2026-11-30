@@ -3,6 +3,10 @@ from django.urls import reverse
 
 from moderation.tests.base import ModerationTestCase
 
+# The job-based sections, in the order the sidebar shows them.
+# Other apps (e.g. places) may add their own sections; they don't change these three.
+JOB_SECTIONS = ["Moderation", "Follow-up", "People"]
+
 
 class SidebarTests(ModerationTestCase):
     """The sidebar is grouped by the job at hand, not by Django app."""
@@ -10,17 +14,23 @@ class SidebarTests(ModerationTestCase):
     def sections(self, url="/admin/"):
         return self.client.get(url).context["available_apps"]
 
+    def section(self, name):
+        return next(s for s in self.sections() if s["name"] == name)
+
     def names(self, section):
         return [item["name"] for item in section["models"]]
 
     def test_sections_in_order(self):
-        moderation, follow_up, people = self.sections()
-        self.assertEqual(
-            [moderation["name"], follow_up["name"], people["name"]], ["Moderation", "Follow-up", "People"]
-        )
-        self.assertEqual(self.names(moderation), ["Dashboard", "Incidents", "AI checks", "Live map"])
-        self.assertEqual(self.names(follow_up), ["Status changes", "Repairs"])
-        self.assertEqual(self.names(people), ["Users"])
+        shown = [s["name"] for s in self.sections()]
+        # the three job sections all exist and keep their order
+        self.assertEqual([name for name in shown if name in JOB_SECTIONS], JOB_SECTIONS)
+        self.assertEqual(self.names(self.section("Moderation")), ["Dashboard", "Incidents", "AI checks", "Live map"])
+        self.assertEqual(self.names(self.section("Follow-up")), ["Status changes", "Repairs"])
+        self.assertEqual(self.names(self.section("People")), ["Users"])
+
+    def test_areas_are_in_the_sidebar(self):
+        all_names = [name for s in self.sections() for name in self.names(s)]
+        self.assertIn("Areas", all_names)
 
     def test_every_registered_model_is_reachable(self):
         urls = {item["admin_url"] for section in self.sections() for item in section["models"]}
@@ -42,7 +52,7 @@ class SidebarTests(ModerationTestCase):
         self.assertEqual(add_urls["Repairs"], "/admin/moderation/repairrecord/add/")
 
     def test_app_pages_still_open(self):
-        for url in ("/admin/core/", "/admin/moderation/", "/admin/users/"):
+        for url in ("/admin/core/", "/admin/moderation/", "/admin/users/", "/admin/places/"):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
 
