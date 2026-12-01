@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { MapPin, Tag } from "lucide-react-native";
 
 import Button from "@/components/ui/Button";
+import CategoryBadge from "@/components/my_reports/category_badge";
+import DetailRow from "@/components/my_reports/detail_row";
 import { deleteMyReport, getMyReport } from "@/api/my_reports";
 import { MyReport } from "@/types/incident";
 import { getErrorMessage } from "@/utils/errors";
+import { colors } from "@/theme/colors";
 
 
 /** One of my reports, with a button to mark it resolved */
@@ -56,8 +60,8 @@ export default function MyReportDetailScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator size="large" />
+      <View className="flex-1 items-center justify-center bg-surface">
+        <ActivityIndicator size="large" color={colors.action} />
       </View>
     );
   }
@@ -65,29 +69,50 @@ export default function MyReportDetailScreen() {
   // The report couldn't be loaded
   if (!report) {
     return (
-      <View className="flex-1 items-center justify-center bg-white p-6">
+      <View className="flex-1 items-center justify-center bg-surface p-6">
         <Text className="text-center text-body text-ink">{error}</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5">
+    <ScrollView className="flex-1 bg-surface" contentContainerClassName="pb-8">
+      {/* The photo, across the whole width */}
       {report.photo ? (
-        <Image source={{ uri: report.photo }} className="mb-4 h-56 w-full rounded-xl bg-disabled-bg" />
-      ) : null}
+        <Image source={{ uri: report.photo }} className="h-72 w-full bg-disabled-bg" />
+      ) : (
+        <View className="h-40 w-full bg-disabled-bg" />
+      )}
 
-      <Text className="mb-4 text-title-l font-bold text-ink">{report.title}</Text>
-      <Text className="mb-2 text-body text-ink">{report.category_name}</Text>
-      <Text className="mb-2 text-body text-ink">{report.description}</Text>
-      <Text className="mb-2 text-body text-muted">
-        Location: {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}
-      </Text>
+      {/* A white card that slides up over the bottom of the photo */}
+      <View className="-mt-6 rounded-t-3xl bg-white px-5 pb-6 pt-5">
+        <CategoryBadge category={report.category} categoryName={report.category_name} />
+        <Text className="mt-3 text-title-l font-extrabold text-navy">{report.title}</Text>
 
-      {/* Shown if marking it resolved fails */}
-      {error ? <Text className="my-3 text-body text-danger">{error}</Text> : null}
+        <View className="mt-3">
+          <DetailRow icon={<Tag size={18} color={colors.action} />} label="Category" value={report.category_name} />
+          <DetailRow
+            icon={<MapPin size={18} color={colors.action} />}
+            label="Location"
+            value={`${report.latitude.toFixed(5)}, ${report.longitude.toFixed(5)}`}
+          />
+        </View>
 
-      <Button title="Resolved report" loading={resolving} onPress={confirmResolved} />
+        <Text className="mb-2 mt-4 text-small font-bold uppercase text-muted">Description</Text>
+        <View className="rounded-2xl bg-surface p-4">
+          <Text className="text-body text-ink">{report.description}</Text>
+        </View>
+      </View>
+
+      <View className="mt-4 px-5">
+        {/* Shown if marking it resolved fails */}
+        {error ? <Text className="mb-3 text-body text-danger">{error}</Text> : null}
+
+        <Button title="Resolved report" loading={resolving} onPress={confirmResolved} />
+        <Text className="mt-2 text-center text-small text-muted">
+          Tap this when the problem has been fixed.
+        </Text>
+      </View>
     </ScrollView>
   );
 }
