@@ -12,6 +12,7 @@ For the endpoints and their responses, see "API documentation" in the README at 
 | `tokens.ts` | Keeps the two login tokens |
 | `auth.ts` | Log in, sign up, current user, password reset |
 | `incidents.ts` | List, detail and create incidents |
+| `my_reports.ts` | The logged-in user's own reports: list, one, delete |
 
 ```
 screen  →  incidents.ts / auth.ts  →  client.ts  →  Django
@@ -44,6 +45,16 @@ EXPO_PUBLIC_API_URL=http://192.168.0.101:8000
 | `createIncident(incident)` | `POST /api/incidents/` | Yes |
 
 `createIncident` sends form data instead of JSON, because it includes a photo. Pass the photo's file address on the phone as `photoUri`. The backend sets the user from the token, so the app never sends it.
+
+### `my_reports.ts`
+
+| Function | Request | Login |
+|---|---|---|
+| `getMyReports()` | `GET /api/my-reports/` | Yes |
+| `getMyReport(id)` | `GET /api/my-reports/<id>/` | Yes |
+| `deleteMyReport(id)` | `DELETE /api/my-reports/<id>/` | Yes |
+
+The backend only returns the logged-in user's reports; someone else's report gives `404`.
 
 ### `auth.ts`
 

@@ -16,6 +16,9 @@ export type IncidentDetail = Incident & {
   photo: string | null; // its URL; old incidents have none
 };
 
+// One of my own reports (GET /api/my-reports/); it has the same fields as IncidentDetail
+export type MyReport = IncidentDetail;
+
 // What the app sends to create an incident (POST /api/incidents/)
 export type NewIncident = {
   title: string;

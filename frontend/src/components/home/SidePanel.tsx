@@ -20,7 +20,7 @@ export default function SidePanel({ visible, onClose }: Props) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   // Close the panel first so it isn't still open when the user comes back to the map
-  const goTo = (path: '/login' | '/signup') => {
+  const goTo = (path: '/login' | '/signup' | '/my-reports') => {
     onClose();
     router.push(path);
   };
@@ -55,6 +55,7 @@ export default function SidePanel({ visible, onClose }: Props) {
                 <Text className="text-body font-bold text-ink">{user.full_name}</Text>
                 <Text className="text-small text-muted">{user.email}</Text>
               </View>
+              <Button title="My reports" onPress={() => goTo('/my-reports')} />
               <Button title="Log out" variant="secondary" loading={loggingOut} onPress={handleLogout} />
             </View>
           ) : (
