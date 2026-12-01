@@ -30,6 +30,8 @@ function RootNavigator() {
             <Stack.Protected guard={isAuthenticated}>
                 <Stack.Screen name="camera" />
                 <Stack.Screen name="report" />
+                <Stack.Screen name="my-reports/index" />
+                <Stack.Screen name="my-reports/[id]" />
             </Stack.Protected>
         </Stack>
     );

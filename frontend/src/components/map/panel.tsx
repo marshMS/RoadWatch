@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
 import { router } from "expo-router";
-import { ChevronUp, ChevronDown } from "lucide-react-native";
+import { ChevronUp, ChevronDown, Users } from "lucide-react-native";
 
 import { useAuth } from "@/context/AuthContext";
 
@@ -23,7 +23,7 @@ export default function Panel() {
                         onPress={() => setIsOpen(false)}
                         className="mb-7 items-center"
                     >
-                        <View className="h-1.5 w-12 rounded-full bg-gray-600" />
+                        <View className="h-1.5 w-12 rounded-full" />
                     </Pressable>
 
                     {/* Heading */}
@@ -45,6 +45,19 @@ export default function Panel() {
                         <Text className="mr-2 text-lg">📷</Text>
                         <Text className="text-base font-bold text-white">
                             Report Incident
+                        </Text>
+                    </Pressable>
+
+                    <Pressable
+                        className="mt-3 flex-row items-center justify-center rounded-2xl border border-gray-700 bg-gray-800 px-5 py-4 active:bg-gray-700"
+                        onPress={() => {
+                            setIsOpen(false);
+                            router.push(isAuthenticated ? "/community" : "/login");
+                        }}
+                    >
+                        <Users size={20} color="#FFFFFF" />
+                        <Text className="ml-2 text-base font-bold text-white">
+                            Community
                         </Text>
                     </Pressable>
 

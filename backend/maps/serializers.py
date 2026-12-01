@@ -28,3 +28,19 @@ class IncidentCreateSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "description", "category", "photo", "latitude", "longitude"]
         # every new report needs a photo
         extra_kwargs = {"photo": {"required": True, "allow_empty_file": False}}
+
+
+class MyReportSerializer(serializers.ModelSerializer):
+    """One of the logged-in user's own reports"""
+
+    category_name = serializers.CharField(source="get_category_display", read_only=True)
+
+    class Meta:
+        model = Incident
+        fields = [
+            "id",
+            "title", "description",
+            "category", "category_name",
+            "photo",
+            "latitude", "longitude",
+        ]

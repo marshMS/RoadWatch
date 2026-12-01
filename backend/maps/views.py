@@ -5,7 +5,7 @@ from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.response import Response
 from rest_framework.exceptions import APIException, ValidationError
-from rest_framework.permissions import IsAuthenticatedOrReadOnly, AllowAny
+from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly, AllowAny
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
 
@@ -16,6 +16,7 @@ from maps.serializers import (
     IncidentCreateSerializer,
     IncidentDetailViewSerializer,
     IncidentListSerializer,
+    MyReportSerializer,
 )
 
 
@@ -78,3 +79,21 @@ class CategoryListView(APIView):
         return Response(
             [{"value": value, "label": label} for value, label in Incident.Category.choices]
         )
+
+class MyReportViewSet(ModelViewSet):
+    """
+    The logged-in user's own reports, newest first.
+
+    GET    /api/my-reports/        all my reports
+    GET    /api/my-reports/<id>/   one of my reports
+    DELETE /api/my-reports/<id>/   delete one of my reports
+    """
+
+    serializer_class = MyReportSerializer
+    permission_classes = [IsAuthenticated]
+    # reports are sent from the incidents endpoint, so here you can only read or delete
+    http_method_names = ["get", "delete"]
+
+    def get_queryset(self):
+        # Only your own, so someone else's report gives 404
+        return Incident.objects.filter(user=self.request.user)

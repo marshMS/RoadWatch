@@ -33,7 +33,8 @@ SECRET_KEY = 'django-insecure-^j%4)(srhybq!gp7tj6p-k%-wiby42ghls&vkfc3dzotf=k6@r
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.0.106"]
+# Any address, so each teammate's phone can reach their own PC's Wi-Fi IP during development
+ALLOWED_HOSTS = ["*"]
 
 
 
@@ -47,17 +48,22 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
-    'maps',
-    'core',
+
+    #3rd party apps
     'corsheaders',
-    'moderation',
     'rest_framework',
     'django_filters',
     'rest_framework_simplejwt',
     'djoser',
+
+    #local apps
+    'maps',
+    'core',
+    'moderation',
     'users',
     'places',
     'ai',
+    'community',
 ]
 
 # Log in with email instead of username (see users/models.py)

@@ -32,6 +32,9 @@ class SidebarTests(ModerationTestCase):
         all_names = [name for s in self.sections() for name in self.names(s)]
         self.assertIn("Areas", all_names)
 
+    def test_community_messages_are_in_the_sidebar(self):
+        self.assertEqual(self.names(self.section("Community")), ["Messages"])
+
     def test_every_registered_model_is_reachable(self):
         urls = {item["admin_url"] for section in self.sections() for item in section["models"]}
         for model in admin.site._registry:
