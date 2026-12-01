@@ -28,6 +28,9 @@ Base URL in development: `http://localhost:8000` (on a phone, use your PC's LAN 
 | PUT | `/api/incidents/<id>/` | Yes | Replace an incident (all fields) |
 | PATCH | `/api/incidents/<id>/` | Yes | Update some fields |
 | DELETE | `/api/incidents/<id>/` | Yes | Delete an incident |
+| GET | `/api/my-reports/` | Yes | My own reports, newest first |
+| GET | `/api/my-reports/<id>/` | Yes | One of my reports |
+| DELETE | `/api/my-reports/<id>/` | Yes | Delete one of my reports |
 
 ### Authentication
 
@@ -185,6 +188,35 @@ Send `multipart/form-data` instead of JSON, because it includes a file:
 | `longitude` | `90.4305` |
 
 Response `201`: the same fields plus `id`, with `photo` as a URL. `PUT` takes the same fields, and `PATCH` takes any of them (JSON works if there is no photo); both respond `200`. `DELETE` responds `204`.
+
+### My reports
+
+The logged-in user's own incidents. Every request needs login. Reports are sent with `POST /api/incidents/`; here you can only read and delete them.
+
+#### List: `GET /api/my-reports/`
+
+Newest first. Each report:
+
+```json
+{
+  "id": 12,
+  "title": "Flooded road",
+  "description": "Knee-deep near the bus stand",
+  "category": "waterlogging",
+  "category_name": "Waterlogging",
+  "photo": "http://192.168.0.101:8000/media/incidents/2026/12/photo.jpg",
+  "latitude": 23.807,
+  "longitude": 90.368
+}
+```
+
+#### Detail: `GET /api/my-reports/<id>/`
+
+One report, with the same fields. Someone else's report returns `404`.
+
+#### Delete: `DELETE /api/my-reports/<id>/`
+
+Responds `204`. Someone else's report returns `404`.
 
 ### Errors
 

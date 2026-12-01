@@ -267,3 +267,64 @@ class IncidentTests(APITestCase):
     def test_seed_command_creates_30_incidents(self):
         call_command("seed_map_demo")
         self.assertEqual(Incident.objects.count(), 30)
+
+
+MY_REPORTS = "/api/my-reports/"
+
+
+class MyReportTests(APITestCase):
+
+    # Runs before every test: my report, and someone else's
+    def setUp(self):
+        self.me = User.objects.create_user(email="me@example.com", password="S3cure-pass-123", full_name="Me")
+        self.other = User.objects.create_user(email="sadia@example.com", password="S3cure-pass-123", full_name="Sadia")
+
+        self.mine = Incident.objects.create(
+            user=self.me, title="Flooded road", description="Knee-deep water.",
+            category="waterlogging", latitude=23.807, longitude=90.368,
+        )
+        self.not_mine = Incident.objects.create(
+            user=self.other, title="Deep pothole", description="Near the bus stand.",
+            category="pothole", latitude=23.746, longitude=90.374,
+        )
+        self.client.force_authenticate(self.me)
+
+    def test_logged_out_user_is_refused(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(MY_REPORTS).status_code, 401)
+
+    def test_shows_only_my_reports(self):
+        response = self.client.get(MY_REPORTS)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([report["title"] for report in response.data], ["Flooded road"])
+
+    def test_newest_report_first(self):
+        Incident.objects.create(
+            user=self.me, title="Newest", description="d", category="pothole", latitude=23.8, longitude=90.4
+        )
+        response = self.client.get(MY_REPORTS)
+        self.assertEqual(response.data[0]["title"], "Newest")
+
+    def test_see_one_of_my_reports(self):
+        response = self.client.get(f"{MY_REPORTS}{self.mine.id}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["title"], "Flooded road")
+        self.assertEqual(response.data["category_name"], "Waterlogging")
+
+    def test_cannot_see_someone_elses_report(self):
+        response = self.client.get(f"{MY_REPORTS}{self.not_mine.id}/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_can_delete_my_report(self):
+        response = self.client.delete(f"{MY_REPORTS}{self.mine.id}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Incident.objects.filter(id=self.mine.id).exists())
+
+    def test_cannot_delete_someone_elses_report(self):
+        response = self.client.delete(f"{MY_REPORTS}{self.not_mine.id}/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Incident.objects.filter(id=self.not_mine.id).exists())
+
+    def test_reports_cannot_be_sent_or_edited_here(self):
+        self.assertEqual(self.client.post(MY_REPORTS, {"title": "x"}).status_code, 405)
+        self.assertEqual(self.client.patch(f"{MY_REPORTS}{self.mine.id}/", {"title": "x"}).status_code, 405)
