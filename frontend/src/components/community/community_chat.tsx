@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect } from "expo-router";
 import {
     View,
     Text,
@@ -46,22 +47,34 @@ export default function CommunityChatScreen() {
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
 
-    const loadMessages = useCallback(async () => {
+    const loadMessages = useCallback(async (showLoader = false) => {
         if (!selectedRoom) return;
 
         try {
-            setLoading(true);
+            if (showLoader) {
+                setLoading(true);
+            }
 
             const data = await getMessages(selectedRoom.id);
 
-            setMessages(data);
+            setMessages((previousMessages) => {
+                const hasChanged =
+                    JSON.stringify(previousMessages) !== JSON.stringify(data);
+
+                return hasChanged ? data : previousMessages;
+            });
+
         } catch {
-            Alert.alert(
-                "Error",
-                "Could not load messages."
-            );
+            if (showLoader) {
+                Alert.alert(
+                    "Error",
+                    "Could not load messages."
+                );
+            }
         } finally {
-            setLoading(false);
+            if (showLoader) {
+                setLoading(false);
+            }
         }
     }, [selectedRoom]);
 
@@ -91,6 +104,24 @@ export default function CommunityChatScreen() {
             setSending(false);
         }
     };
+
+    useFocusEffect(
+    useCallback(() => {
+            if (!selectedRoom) return;
+
+            // Initial fetch
+            loadMessages(true);
+
+            // Background polling
+            const interval = setInterval(() => {
+                loadMessages(false);
+            }, 3000);
+
+            return () => {
+                clearInterval(interval);
+            };
+        }, [selectedRoom, loadMessages])
+    );
 
     if (!selectedRoom) {
         return (
