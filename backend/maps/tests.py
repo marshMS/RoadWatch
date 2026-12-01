@@ -10,6 +10,7 @@ from PIL import Image
 from rest_framework.test import APITestCase
 
 from core.models import Incident
+from maps.management.commands.seed_map_demo import PHOTOS_FOLDER
 from moderation.models import AIAnalysis, Review, Status
 from users.models import User
 
@@ -264,9 +265,31 @@ class IncidentTests(APITestCase):
     # ---------- Demo data command ----------
 
     @override_settings(DEBUG=True)
-    def test_seed_command_creates_30_incidents(self):
+    def test_seed_command_creates_incidents_with_photos(self):
         call_command("seed_map_demo")
-        self.assertEqual(Incident.objects.count(), 30)
+        self.assertEqual(Incident.objects.count(), 24)
+        # every incident has a photo and the user who reported it
+        self.assertFalse(Incident.objects.filter(photo="").exists())
+        self.assertFalse(Incident.objects.filter(user=None).exists())
+
+    def test_every_category_has_a_demo_photo(self):
+        for category in Incident.Category.values:
+            with self.subTest(category=category):
+                self.assertTrue((PHOTOS_FOLDER / f"{category}.jpg").exists())
+
+    @override_settings(DEBUG=True)
+    def test_seed_command_creates_fazly_who_can_log_in(self):
+        call_command("seed_map_demo")
+        response = self.client.post("/api/auth/jwt/create/", {"email": "fazly@gmail.com", "password": "123"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Incident.objects.filter(user__email="fazly@gmail.com").count(), 6)
+
+    @override_settings(DEBUG=True)
+    def test_seed_command_can_run_twice(self):
+        call_command("seed_map_demo")
+        call_command("seed_map_demo")
+        self.assertEqual(Incident.objects.count(), 24)
+        self.assertEqual(User.objects.filter(email="fazly@gmail.com").count(), 1)
 
 
 MY_REPORTS = "/api/my-reports/"
