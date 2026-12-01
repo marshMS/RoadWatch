@@ -8,6 +8,7 @@ NAVIGATION = [
     ("Moderation", ["dashboard", "core.Incident", "moderation.AIAnalysis", "map"]),
     ("Follow-up", ["moderation.StatusHistory", "moderation.RepairRecord"]),
     ("People", ["users.User"]),
+    ("Community", ["community.Message"]),
 ]
 NAV_NAMES = {
     "moderation.AIAnalysis": "AI checks",

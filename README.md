@@ -31,6 +31,9 @@ Base URL in development: `http://localhost:8000` (on a phone, use your PC's LAN 
 | GET | `/api/my-reports/` | Yes | My own reports, newest first |
 | GET | `/api/my-reports/<id>/` | Yes | One of my reports |
 | DELETE | `/api/my-reports/<id>/` | Yes | Delete one of my reports |
+| GET | `/api/community/messages/?room=<room>` | Yes | A room's latest messages |
+| GET | `/api/community/messages/<id>/` | Yes | One message |
+| POST | `/api/community/messages/` | Yes | Send a message |
 
 ### Authentication
 
@@ -218,6 +221,46 @@ One report, with the same fields. Someone else's report returns `404`.
 
 Responds `204`. Someone else's report returns `404`.
 
+### Community messages
+
+Rooms: `dhaka` (All Dhaka), `mirpur`, `dhanmondi`, `farmgate`, `uttara`. Every request needs login. Messages cannot be edited or deleted; `PUT`, `PATCH` and `DELETE` return `405`.
+
+#### Read a room: `GET /api/community/messages/?room=mirpur`
+
+Returns the latest 100 messages, **newest first**: the sender's email and the text. A missing or unknown `room` returns `400`.
+
+```json
+[
+  { "email": "sadia@example.com", "text": "Water is going down near Section 10" }
+]
+```
+
+#### Send: `POST /api/community/messages/`
+
+```json
+{ "room": "mirpur", "text": "Road 10 is clear now" }
+```
+
+`text` is required, at most 500 characters. The sender is the logged-in user, so the app never sends it.
+
+Response `201`:
+
+```json
+{ "room": "mirpur", "text": "Road 10 is clear now" }
+```
+
+#### One message: `GET /api/community/messages/<id>/`
+
+Returns `{ "email": "...", "text": "..." }`, like one item of the list.
+
+#### Demo messages
+
+```
+python manage.py seed_messages
+```
+
+Deletes all messages, then adds 12 demo messages across the 5 rooms (only when `DEBUG` is `True`). The senders are `rahim@example.com`, `sadia@example.com` and `tanvir@example.com`, created if missing, with the password `Demo-pass-123`.
+
 ### Errors
 
 | Status | Meaning | Example |
@@ -225,3 +268,4 @@ Responds `204`. Someone else's report returns `404`.
 | `400` | Invalid data | `{ "category": ["\"x\" is not a valid choice."] }` |
 | `401` | Not logged in, or the token is invalid or expired | `{ "detail": "Authentication credentials were not provided." }` |
 | `404` | Not found | `{ "detail": "No Incident matches the given query." }` |
+| `405` | That request isn't allowed on this URL | `{ "detail": "Method \"DELETE\" not allowed." }` |

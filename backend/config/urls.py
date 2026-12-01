@@ -29,6 +29,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('maps.urls')), 
     path('api/', include('moderation.urls')),
+    path('api/community/', include('community.urls')),
     # Sign-up, current user, password reset (djoser) and JWT create/refresh/verify
     path('api/auth/', include('djoser.urls')),
     path('api/auth/', include('djoser.urls.jwt')),

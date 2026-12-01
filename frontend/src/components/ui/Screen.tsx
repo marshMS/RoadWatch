@@ -31,15 +31,19 @@ export default function Screen({
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-surface">
+    <View className="flex-1 bg-surface">
       {header}
       {keyboard ? (
-        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          {content}
+        <KeyboardAvoidingView
+            className="flex-1"
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        >
+            {content}
         </KeyboardAvoidingView>
       ) : (
         content
       )}
-    </SafeAreaView>
+    </View>
   );
 }
