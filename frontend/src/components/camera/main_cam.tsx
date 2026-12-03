@@ -5,6 +5,8 @@ import CaptureButton from "./capture_button";
 import PhotoReview from "./photo_review";
 import { useRouter } from "expo-router";
 import * as FileSystem from "expo-file-system/legacy";
+import { X } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 
 export default function MainCam() {
@@ -15,6 +17,9 @@ export default function MainCam() {
   const [photoUri, setPhotoUri] = useState<string | null>(null);
 
   const router = useRouter();
+
+  // The height of the phone's status bar, so the close button sits just below it
+  const insets = useSafeAreaInsets();
 
   async function takePic() {
       if (!cameraRef.current) return;
@@ -95,6 +100,18 @@ export default function MainCam() {
         ref={cameraRef}
       />
       <CaptureButton onPress={takePic}/>
+
+      {/* Close button at the top-left, just below the status bar */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close camera"
+        hitSlop={8}
+        onPress={() => router.back()}
+        className="absolute left-4 h-11 w-11 items-center justify-center rounded-full bg-black/50"
+        style={{ top: insets.top + 8 }}
+      >
+        <X size={22} color="white" />
+      </Pressable>
     </View>
   );
 }
