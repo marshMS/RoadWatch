@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from "react-native";
 import { Menu } from "lucide-react-native";
 
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/theme/colors";
 
 type Props = {
@@ -9,13 +10,15 @@ type Props = {
 
 /** Opens the side panel */
 export default function MenuButton({ onPress }: Props) {
+  const insets = useSafeAreaInsets();
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Open menu"
       hitSlop={4}
       onPress={onPress}
-      style={styles.button}
+      style={[styles.button, { top: insets.top + 8 }]}
     >
       <Menu size={24} color={colors.navy} />
     </Pressable>
