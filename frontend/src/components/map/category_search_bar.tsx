@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, Text, TextInput, View } from "react-native";
+import { X } from "lucide-react-native";
 
 import { Category } from "@/types/category";
+import { colors } from "@/theme/colors";
 import { COLOR_BY_SLUG } from "./categories";
 
 type Props = {
@@ -9,8 +11,6 @@ type Props = {
   selected: string[];              // values of the chosen ones
   onToggle: (value: string) => void;
 };
-
-const GREY = "#868e96";
 
 export default function CategorySearchBar({ options, selected, onToggle }: Props) {
   const [query, setQuery] = useState("");
@@ -25,6 +25,9 @@ export default function CategorySearchBar({ options, selected, onToggle }: Props
   const labelFor = (value: string) =>
     options.find((option) => option.value === value)?.label ?? value;
 
+  // Each category's colour, the same one its pins use on the map
+  const colorFor = (value: string) => COLOR_BY_SLUG[value] ?? colors.muted;
+
   function choose(value: string) {
     onToggle(value);
     setQuery("");
@@ -33,7 +36,7 @@ export default function CategorySearchBar({ options, selected, onToggle }: Props
   }
 
   return (
-    <View style={styles.wrapper}>
+    <View>
       <TextInput
         value={query}
         onChangeText={(value) => {
@@ -43,27 +46,43 @@ export default function CategorySearchBar({ options, selected, onToggle }: Props
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         placeholder="Filter by category, e.g. pothole"
-        placeholderTextColor="#9CA3AF"
-        style={styles.input}
+        placeholderTextColor={colors.disabled}
+        className="min-h-12 rounded-field border-[1.5px] border-field bg-card px-3 text-body text-ink"
       />
 
+      {/* The categories that match what was typed */}
       {open && suggestions.length > 0 && (
-        <View style={styles.list}>
+        <View className="mt-1.5 overflow-hidden rounded-field border border-field bg-card">
           {suggestions.map((option) => (
-            <Pressable key={option.value} onPress={() => choose(option.value)} style={styles.item}>
-              <View style={[styles.dot, { backgroundColor: COLOR_BY_SLUG[option.value] ?? GREY }]} />
-              <Text style={styles.itemText}>{option.label}</Text>
+            <Pressable
+              key={option.value}
+              onPress={() => choose(option.value)}
+              className="flex-row items-center border-b border-disabled-bg px-3 py-3 active:bg-action-tint"
+            >
+              <View className="mr-2.5 h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colorFor(option.value) }} />
+              <Text className="text-body text-ink">{option.label}</Text>
             </Pressable>
           ))}
         </View>
       )}
 
+      {/* The chosen categories; tap one to remove it */}
       {selected.length > 0 && (
-        <View style={styles.tags}>
+        <View className="mt-2 flex-row flex-wrap gap-1.5">
           {selected.map((value) => (
-            <Pressable key={value} onPress={() => onToggle(value)} style={styles.tag}>
-              <View style={[styles.dot, { backgroundColor: COLOR_BY_SLUG[value] ?? GREY }]} />
-              <Text style={styles.tagText}>{labelFor(value)}  ✕</Text>
+            // "1A" at the end of a colour makes it see-through, so the background is a light tint
+            <Pressable
+              key={value}
+              onPress={() => onToggle(value)}
+              accessibilityLabel={`Remove ${labelFor(value)}`}
+              className="flex-row items-center rounded-full px-2.5 py-1"
+              style={{ backgroundColor: colorFor(value) + "1A" }}
+            >
+              <View className="mr-1.5 h-2 w-2 rounded-full" style={{ backgroundColor: colorFor(value) }} />
+              <Text className="mr-1 text-caption font-bold" style={{ color: colorFor(value) }}>
+                {labelFor(value)}
+              </Text>
+              <X size={12} color={colorFor(value)} />
             </Pressable>
           ))}
         </View>
@@ -71,47 +90,3 @@ export default function CategorySearchBar({ options, selected, onToggle }: Props
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {},
-  input: {
-    backgroundColor: "#18181B",
-    color: "white",
-    borderWidth: 1,
-    borderColor: "#3F3F46",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 15,
-  },
-  list: {
-    marginTop: 6,
-    backgroundColor: "#18181B",
-    borderWidth: 1,
-    borderColor: "#3F3F46",
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  item: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#27272A",
-  },
-  itemText: { color: "white", fontSize: 15 },
-  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
-  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  tag: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#18181B",
-    borderWidth: 1,
-    borderColor: "#3F3F46",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  tagText: { color: "white", fontSize: 13 },
-});

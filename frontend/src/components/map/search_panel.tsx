@@ -1,7 +1,10 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
+import { Search, X } from "lucide-react-native";
 
+import Button from "@/components/ui/Button";
 import { Area } from "@/types/area";
 import { Category } from "@/types/category";
+import { colors } from "@/theme/colors";
 import AreaSearchBar from "./area_search_bar";
 import CategorySearchBar from "./category_search_bar";
 
@@ -15,6 +18,7 @@ type Props = {
   onClearCategories: () => void;
 };
 
+/** A white panel at the top of the map to search an area and filter by category */
 export default function SearchPanel({
   visible,
   onClose,
@@ -26,18 +30,28 @@ export default function SearchPanel({
 }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* the dimmed background: tapping it closes the panel */}
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      {/* The dimmed background: tapping it closes the panel */}
+      <Pressable className="absolute inset-0 bg-black/50" onPress={onClose} />
 
-      <View style={styles.panel}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Search</Text>
-          <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close search">
-            <Text style={styles.close}>✕</Text>
+      <View className="mx-3 mt-6 rounded-2xl bg-card p-4 shadow-lg">
+        {/* Title and close button */}
+        <View className="flex-row items-center">
+          <View className="h-9 w-9 items-center justify-center rounded-full bg-action-tint">
+            <Search size={18} color={colors.action} />
+          </View>
+          <Text className="ml-3 flex-1 text-title-m font-extrabold text-navy">Search the map</Text>
+
+          <Pressable
+            onPress={onClose}
+            hitSlop={12}
+            accessibilityLabel="Close search"
+            className="h-8 w-8 items-center justify-center rounded-full bg-surface"
+          >
+            <X size={16} color={colors.muted} />
           </Pressable>
         </View>
 
-        <Text style={styles.label}>Area</Text>
+        <Text className="mb-1.5 mt-4 text-caption font-bold uppercase text-muted">Area</Text>
         <AreaSearchBar
           onSelect={(area) => {
             onSelectArea(area);
@@ -45,7 +59,7 @@ export default function SearchPanel({
           }}
         />
 
-        <Text style={styles.label}>Categories</Text>
+        <Text className="mb-1.5 mt-4 text-caption font-bold uppercase text-muted">Categories</Text>
         <CategorySearchBar
           options={categoryOptions}
           selected={selectedCategories}
@@ -53,46 +67,15 @@ export default function SearchPanel({
         />
 
         {selectedCategories.length > 0 && (
-          <Pressable onPress={onClearCategories} style={styles.clear}>
-            <Text style={styles.clearText}>Clear categories</Text>
-          </Pressable>
+          <Button
+            title="Clear categories"
+            variant="ghost"
+            size="small"
+            onPress={onClearCategories}
+            className="mt-2 self-start"
+          />
         )}
       </View>
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-  },
-  panel: {
-    marginTop: 24,
-    marginHorizontal: 12,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: "#09090B",
-    borderWidth: 1,
-    borderColor: "#3F3F46",
-    elevation: 10,
-  },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  title: { color: "white", fontSize: 18, fontWeight: "700" },
-  close: { color: "#9CA3AF", fontSize: 18 },
-  label: {
-    color: "#9CA3AF",
-    fontSize: 12,
-    fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginTop: 14,
-    marginBottom: 6,
-  },
-  clear: { alignSelf: "flex-start", marginTop: 10 },
-  clearText: { color: "#60A5FA", fontSize: 14, fontWeight: "600" },
-});
