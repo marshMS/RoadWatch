@@ -7,6 +7,7 @@ import {
     Text,
     Pressable,
     Alert,
+    KeyboardAvoidingView,
 } from "react-native";
 
 import {
@@ -137,7 +138,9 @@ export default function CommunityChatScreen() {
 
     return (
         <SafeAreaView edges={["top"]} className="flex-1 bg-card">
-        <Screen scroll={false} keyboard contentClassName="flex-1 px-0 py-0">
+        {/* Pushes the whole chat up when the keyboard opens, so the message box stays visible.
+            "padding" works on both Android and iPhone; "height" doesn't on newer Android. */}
+        <KeyboardAvoidingView behavior="padding" className="flex-1 bg-surface">
 
             {/* Chat header: back button, room icon, room name */}
             <View className="flex-row items-center border-b border-field bg-card px-4 py-3">
@@ -174,7 +177,7 @@ export default function CommunityChatScreen() {
                 sending={sending}
             />
 
-        </Screen>
+        </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
