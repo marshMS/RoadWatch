@@ -1,39 +1,38 @@
+import { Pressable, Text, View } from "react-native";
+import { ChevronRight, MapPin, Users } from "lucide-react-native";
 
-import { View, Text, Pressable } from "react-native";
-import { MessageCircle } from "lucide-react-native";
-
-import {
-    COMMUNITY_ROOMS,
-    CommunityRoom,
-} from "@/api/community";
+import { COMMUNITY_ROOMS, CommunityRoom } from "@/api/community";
+import { colors } from "@/theme/colors";
 
 type RoomSelectorProps = {
     onSelectRoom: (room: CommunityRoom) => void;
 };
 
-export default function RoomSelector({
-    onSelectRoom,
-}: RoomSelectorProps) {
+/** The list of chat rooms; tapping one opens its chat */
+export default function RoomSelector({ onSelectRoom }: RoomSelectorProps) {
     return (
-        <View className="flex-row flex-wrap justify-between px-4 py-4">
+        <View className="gap-3 px-4 py-4">
             {COMMUNITY_ROOMS.map((room) => (
                 <Pressable
                     key={room.id}
                     onPress={() => onSelectRoom(room.id)}
-                    className="mb-3 w-[48%] rounded-2xl border border-gray-800 bg-gray-900 p-4"
+                    className="flex-row items-center rounded-2xl bg-card p-4 shadow-sm active:opacity-80"
                 >
-                    <MessageCircle
-                        size={26}
-                        color="#60A5FA"
-                    />
+                    {/* "All Dhaka" gets a people icon, the areas get a map pin */}
+                    <View className="h-12 w-12 items-center justify-center rounded-full bg-action-tint">
+                        {room.id === "dhaka" ? (
+                            <Users size={22} color={colors.action} />
+                        ) : (
+                            <MapPin size={22} color={colors.action} />
+                        )}
+                    </View>
 
-                    <Text className="mt-3 text-base font-bold text-white">
-                        {room.name}
-                    </Text>
+                    <View className="ml-3 flex-1">
+                        <Text className="text-body font-bold text-ink">{room.name}</Text>
+                        <Text className="mt-0.5 text-small text-muted">Join the conversation</Text>
+                    </View>
 
-                    <Text className="mt-1 text-xs text-gray-400">
-                        Join the conversation
-                    </Text>
+                    <ChevronRight size={20} color={colors.disabled} />
                 </Pressable>
             ))}
         </View>

@@ -27,8 +27,12 @@ function RootNavigator() {
 
       {/* Only while logged in */}
       <Stack.Protected guard={isAuthenticated}>
-        <Stack.Screen name="camera" />
-        <Stack.Screen name="report" />
+        {/* The camera fills the whole screen; it has its own close button */}
+        <Stack.Screen name="camera" options={{ headerShown: false }} />
+        {/* The report form has its own title and back button */}
+        <Stack.Screen name="report" options={{ headerShown: false }} />
+        {/* Community has its own back button and title */}
+        <Stack.Screen name="community" options={{ headerShown: false }} />
         <Stack.Screen name="my-reports/index" />
         <Stack.Screen name="my-reports/[id]" />
       </Stack.Protected>
