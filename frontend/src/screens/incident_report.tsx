@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, Text } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ArrowLeft } from "lucide-react-native";
 
 import { createIncident } from "@/api/incidents";
 import CategoryPicker from "@/components/Incident_report/category_picker";
@@ -13,8 +14,7 @@ import Button from "@/components/ui/Button";
 import TextField from "@/components/ui/TextField";
 import { getErrorMessage } from "@/utils/errors";
 import { shrinkPhoto } from "@/utils/photo";
-
-const HEADER_HEIGHT = 64;
+import { colors } from "@/theme/colors";
 
 type Errors = {
     photo?: string;
@@ -74,15 +74,28 @@ export default function IncidentReportScreen() {
     }
 
     return (
-        <KeyboardAvoidingView
-            className="flex-1 bg-surface"
-            behavior="padding"
-            keyboardVerticalOffset={insets.top + HEADER_HEIGHT}
-        >
-            <ScrollView contentContainerClassName="gap-5 p-4 pb-8" keyboardShouldPersistTaps="handled">
-                <Text accessibilityRole="header" className="text-title-l font-extrabold text-navy">
-                    Report an incident
-                </Text>
+        <KeyboardAvoidingView className="flex-1 bg-surface" behavior="padding">
+            <ScrollView
+                contentContainerClassName="gap-5 p-4 pb-8"
+                // There is no header, so start the page just below the status bar
+                contentContainerStyle={{ paddingTop: insets.top + 8 }}
+                keyboardShouldPersistTaps="handled"
+            >
+                {/* Back button and title */}
+                <View className="flex-row items-center">
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Go back"
+                        hitSlop={8}
+                        onPress={() => router.back()}
+                        className="h-10 w-10 items-center justify-center rounded-full bg-card shadow-sm active:bg-action-tint"
+                    >
+                        <ArrowLeft size={20} color={colors.navy} />
+                    </Pressable>
+                    <Text accessibilityRole="header" className="ml-3 text-title-l font-extrabold text-navy">
+                        Report an incident
+                    </Text>
+                </View>
 
                 <PhotoAttachment photoUri={photoUri} error={errors.photo} onTakePhoto={takePhoto} />
 

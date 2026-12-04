@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 import { Menu } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@/theme/colors";
 
@@ -7,37 +8,21 @@ type Props = {
   onPress: () => void;
 };
 
-/** Opens the side panel */
+/** The round button at the top-left of the map that opens the side panel */
 export default function MenuButton({ onPress }: Props) {
+  // The height of the phone's status bar, so the button sits just below it
+  const insets = useSafeAreaInsets();
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Open menu"
-      hitSlop={4}
+      hitSlop={8}
       onPress={onPress}
-      style={styles.button}
+      className="absolute left-3 h-11 w-11 items-center justify-center rounded-full bg-card shadow-md active:bg-action-tint"
+      style={{ top: insets.top + 8 }}
     >
-      <Menu size={24} color={colors.navy} />
+      <Menu size={22} color={colors.navy} />
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  // above the category chips, where the zoom buttons were
-  button: {
-    position: "absolute",
-    top: 4,
-    left: 12,
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "white",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-  },
-});

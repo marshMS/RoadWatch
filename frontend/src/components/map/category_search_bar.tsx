@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { Check, ChevronDown, ChevronUp, X } from "lucide-react-native";
 
 import { Category } from "@/types/category";
+import { colors } from "@/theme/colors";
 import { COLOR_BY_SLUG } from "./categories";
 
 type Props = {
@@ -10,60 +12,71 @@ type Props = {
   onToggle: (value: string) => void;
 };
 
-const GREY = "#868e96";
-
+/** A dropdown of categories: tap the box to open the list, tap a category to choose it. No keyboard. */
 export default function CategorySearchBar({ options, selected, onToggle }: Props) {
-  const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-
-  // Only a handful of categories, so filter here instead of asking the server
-  const text = query.trim().toLowerCase();
-  const suggestions = options.filter(
-    (option) => !selected.includes(option.value) && option.label.toLowerCase().includes(text)
-  );
 
   const labelFor = (value: string) =>
     options.find((option) => option.value === value)?.label ?? value;
 
-  function choose(value: string) {
-    onToggle(value);
-    setQuery("");
-    setOpen(false);
-    Keyboard.dismiss();
-  }
+  // Each category's colour, the same one its pins use on the map
+  const colorFor = (value: string) => COLOR_BY_SLUG[value] ?? colors.muted;
 
   return (
-    <View style={styles.wrapper}>
-      <TextInput
-        value={query}
-        onChangeText={(value) => {
-          setQuery(value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        placeholder="Filter by category, e.g. pothole"
-        placeholderTextColor="#9CA3AF"
-        style={styles.input}
-      />
+    <View>
+      {/* The dropdown box */}
+      <Pressable
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityLabel="Choose categories"
+        className={`min-h-12 flex-row items-center rounded-field border-[1.5px] bg-card px-3 ${open ? "border-action" : "border-field"}`}
+      >
+        <Text className={`flex-1 text-body ${selected.length > 0 ? "text-ink" : "text-disabled"}`}>
+          {selected.length > 0 ? `${selected.length} selected` : "Filter by category"}
+        </Text>
+        {open ? <ChevronUp size={20} color={colors.muted} /> : <ChevronDown size={20} color={colors.muted} />}
+      </Pressable>
 
-      {open && suggestions.length > 0 && (
-        <View style={styles.list}>
-          {suggestions.map((option) => (
-            <Pressable key={option.value} onPress={() => choose(option.value)} style={styles.item}>
-              <View style={[styles.dot, { backgroundColor: COLOR_BY_SLUG[option.value] ?? GREY }]} />
-              <Text style={styles.itemText}>{option.label}</Text>
-            </Pressable>
-          ))}
+      {/* The list of categories, while the dropdown is open */}
+      {open && (
+        <View className="mt-1.5 overflow-hidden rounded-field border border-field bg-card">
+          {options.map((option) => {
+            const isSelected = selected.includes(option.value);
+
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => onToggle(option.value)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isSelected }}
+                className="flex-row items-center border-b border-disabled-bg px-3 py-3 active:bg-action-tint"
+              >
+                <View className="mr-2.5 h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colorFor(option.value) }} />
+                <Text className="flex-1 text-body text-ink">{option.label}</Text>
+                {isSelected ? <Check size={18} color={colors.action} strokeWidth={3} /> : null}
+              </Pressable>
+            );
+          })}
         </View>
       )}
 
+      {/* The chosen categories; tap one to remove it */}
       {selected.length > 0 && (
-        <View style={styles.tags}>
+        <View className="mt-2 flex-row flex-wrap gap-1.5">
           {selected.map((value) => (
-            <Pressable key={value} onPress={() => onToggle(value)} style={styles.tag}>
-              <View style={[styles.dot, { backgroundColor: COLOR_BY_SLUG[value] ?? GREY }]} />
-              <Text style={styles.tagText}>{labelFor(value)}  ✕</Text>
+            // "1A" at the end of a colour makes it see-through, so the background is a light tint
+            <Pressable
+              key={value}
+              onPress={() => onToggle(value)}
+              accessibilityLabel={`Remove ${labelFor(value)}`}
+              className="flex-row items-center rounded-full px-2.5 py-1"
+              style={{ backgroundColor: colorFor(value) + "1A" }}
+            >
+              <View className="mr-1.5 h-2 w-2 rounded-full" style={{ backgroundColor: colorFor(value) }} />
+              <Text className="mr-1 text-caption font-bold" style={{ color: colorFor(value) }}>
+                {labelFor(value)}
+              </Text>
+              <X size={12} color={colorFor(value)} />
             </Pressable>
           ))}
         </View>
@@ -71,47 +84,3 @@ export default function CategorySearchBar({ options, selected, onToggle }: Props
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {},
-  input: {
-    backgroundColor: "#18181B",
-    color: "white",
-    borderWidth: 1,
-    borderColor: "#3F3F46",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 15,
-  },
-  list: {
-    marginTop: 6,
-    backgroundColor: "#18181B",
-    borderWidth: 1,
-    borderColor: "#3F3F46",
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  item: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#27272A",
-  },
-  itemText: { color: "white", fontSize: 15 },
-  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
-  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  tag: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#18181B",
-    borderWidth: 1,
-    borderColor: "#3F3F46",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  tagText: { color: "white", fontSize: 13 },
-});

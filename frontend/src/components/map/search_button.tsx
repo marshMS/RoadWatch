@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Search } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Props = {
   onPress: () => void;
@@ -7,8 +8,10 @@ type Props = {
 };
 
 export default function SearchButton({ onPress, activeFilters }: Props) {
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, { top: insets.top + 8 }]}>
       <Pressable
         onPress={onPress}
         style={styles.button}

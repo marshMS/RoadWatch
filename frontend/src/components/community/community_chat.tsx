@@ -7,6 +7,7 @@ import {
     Text,
     Pressable,
     Alert,
+    KeyboardAvoidingView,
 } from "react-native";
 
 import {
@@ -14,9 +15,12 @@ import {
     useLocalSearchParams,
 } from "expo-router";
 
-import { ArrowLeft } from "lucide-react-native";
+import { ArrowLeft, MapPin } from "lucide-react-native";
 
+import Banner from "@/components/ui/Banner";
+import Button from "@/components/ui/Button";
 import Screen from "@/components/ui/Screen";
+import { colors } from "@/theme/colors";
 import MessageList from "@/components/community/message_list";
 import MessageInput from "@/components/community/message_input";
 
@@ -125,57 +129,39 @@ export default function CommunityChatScreen() {
 
     if (!selectedRoom) {
         return (
-            <Screen
-                scroll={false}
-                contentClassName="flex-1 bg-[#09090B] items-center justify-center"
-            >
-                <Text className="text-white">
-                    This community room does not exist.
-                </Text>
-
-                <Pressable onPress={() => router.back()}>
-                    <Text className="mt-4 text-blue-400">
-                        Go back
-                    </Text>
-                </Pressable>
+            <Screen scroll={false} contentClassName="flex-1 justify-center gap-4 p-6">
+                <Banner variant="error" message="This community room does not exist." />
+                <Button title="Go back" variant="secondary" onPress={() => router.back()} />
             </Screen>
         );
     }
 
     return (
-        <SafeAreaView
-                edges={["top"]}
-                className="flex-1 bg-[#09090B]"
-        >
-        <Screen
-            scroll={false}
-            keyboard
-            contentClassName="flex-1 bg-[#09090B] px-0 py-0"
-        >
+        <SafeAreaView edges={["top"]} className="flex-1 bg-card">
+        {/* Pushes the whole chat up when the keyboard opens, so the message box stays visible.
+            "padding" works on both Android and iPhone; "height" doesn't on newer Android. */}
+        <KeyboardAvoidingView behavior="padding" className="flex-1 bg-surface">
 
-            {/* Chat header */}
-            <View className="flex-row items-center border-b border-gray-800 px-4 py-4">
-
+            {/* Chat header: back button, room icon, room name */}
+            <View className="flex-row items-center border-b border-field bg-card px-4 py-3">
                 <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
+                    hitSlop={8}
                     onPress={() => router.back()}
-                    className="mr-4 rounded-full p-2"
+                    className="h-10 w-10 items-center justify-center rounded-full active:bg-action-tint"
                 >
-                    <ArrowLeft
-                        size={24}
-                        color="white"
-                    />
+                    <ArrowLeft size={22} color={colors.navy} />
                 </Pressable>
 
-                <View>
-                    <Text className="text-lg font-bold text-white">
-                        {selectedRoom.name}
-                    </Text>
-
-                    <Text className="text-xs text-gray-400">
-                        Community Chat
-                    </Text>
+                <View className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-action-tint">
+                    <MapPin size={20} color={colors.action} />
                 </View>
 
+                <View className="ml-3">
+                    <Text className="text-title-m font-extrabold text-navy">{selectedRoom.name}</Text>
+                    <Text className="text-caption text-muted">Community chat</Text>
+                </View>
             </View>
 
             {/* Messages */}
@@ -191,7 +177,7 @@ export default function CommunityChatScreen() {
                 sending={sending}
             />
 
-        </Screen>
+        </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
