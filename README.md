@@ -21,7 +21,7 @@ Base URL in development: `http://localhost:8000` (on a phone, use your PC's LAN 
 | PATCH | `/api/auth/users/me/` | Yes | Update `full_name` or `phone` |
 | POST | `/api/auth/users/set_password/` | Yes | Change password |
 | POST | `/api/auth/users/reset_password/` | No | Request a password reset email |
-| GET | `/api/incidents/` | No | List incidents, newest first |
+| GET | `/api/incidents/` | No | List incidents that are not resolved yet, newest first |
 | GET | `/api/incidents/?category=<category>` | No | List incidents in one category |
 | GET | `/api/incidents/<id>/` | No | One incident |
 | POST | `/api/incidents/` | Yes | Create an incident |

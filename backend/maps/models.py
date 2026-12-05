@@ -64,10 +64,22 @@ class ResolveAttempt(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="resolve_attempts"
     )
+    # An admin can overrule the AI from the admin panel
+    class Decision(models.TextChoices):
+        ACCEPTED = "accepted", "Accepted (incident resolved)"
+        REJECTED = "rejected", "Rejected (incident reopened)"
+
     photo = models.ImageField(upload_to="resolve_attempts/%Y/%m/")
-    status = models.CharField(max_length=20, choices=Status.choices)
-    reason = models.TextField()  # the AI's explanation
+    status = models.CharField("AI answer", max_length=20, choices=Status.choices)
+    reason = models.TextField("AI reason")  # the AI's explanation
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Empty until an admin checks the attempt
+    admin_decision = models.CharField(max_length=10, choices=Decision.choices, blank=True, default="")
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

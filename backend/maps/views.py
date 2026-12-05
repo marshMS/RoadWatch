@@ -1,7 +1,6 @@
 import logging
 
 from django.db import transaction
-from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -13,7 +12,6 @@ from rest_framework.views import APIView
 from ai.openrouter import verify_incident_category
 from maps.ai.resolve import check_resolved
 from maps.models import Incident, ResolveAttempt
-from moderation.models import AIAnalysis
 from maps.serializers import (
     IncidentCreateSerializer,
     IncidentDetailViewSerializer,
@@ -35,6 +33,12 @@ class IncidentViewSet(ModelViewSet):
     permission_classes = [IsAuthenticatedOrReadOnly]
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["category"]
+
+    def get_queryset(self):
+        # The map only shows problems that are still there; a resolved incident can still be opened by its id
+        if self.action == "list":
+            return Incident.objects.filter(resolved=False)
+        return Incident.objects.all()
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -63,17 +67,8 @@ class IncidentViewSet(ModelViewSet):
                 "verification": result,
             })
 
-        # AI verifies the evidence; a moderator still decides the review status.
-        # Keep the submission and its AI result together so the admin can show both.
-        with transaction.atomic():
-            incident = serializer.save(user=self.request.user)
-            AIAnalysis.objects.create(
-                incident=incident,
-                status=AIAnalysis.Status.DONE,
-                suggested_category=category,
-                raw_response=result,
-                completed_at=timezone.now(),
-            )
+        # The AI agrees the photo shows this category, so save the report
+        serializer.save(user=self.request.user)
 
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def resolve(self, request, pk=None):
