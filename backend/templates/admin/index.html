@@ -19,7 +19,7 @@
   <section class="rw-section">
     <div class="rw-section-head">
       <h2>Waiting longest</h2>
-      <a href="{% url 'admin:core_incident_changelist' %}?review__status__exact=unconfirmed">All reports to review</a>
+      <a href="{% url 'admin:maps_incident_changelist' %}?review__status__exact=unconfirmed">All reports to review</a>
     </div>
     {% if oldest_unconfirmed %}
       <table class="rw-table">
@@ -30,7 +30,7 @@
           {% for row in oldest_unconfirmed %}
             {% with incident=row.incident %}
               <tr>
-                <td><a href="{% url 'admin:core_incident_change' incident.pk %}">#{{ incident.pk }} {{ incident.title }}</a></td>
+                <td><a href="{% url 'admin:maps_incident_change' incident.pk %}">#{{ incident.pk }} {{ incident.title }}</a></td>
                 <td>{{ incident.get_category_display }}</td>
                 <td>{% if incident.user %}{{ incident.user.get_full_name|default:incident.user.email }}{% else %}Deleted account{% endif %}</td>
                 <td>{% if row.ai_check.disagrees %}<span class="rw-flag">{{ row.ai_check.text }}</span>{% else %}{{ row.ai_check.text }}{% endif %}</td>
@@ -58,7 +58,7 @@
         <tbody>
           {% for change in recent_changes %}
             <tr>
-              <td><a href="{% url 'admin:core_incident_change' change.incident_id %}">#{{ change.incident_id }} {{ change.incident.title }}</a></td>
+              <td><a href="{% url 'admin:maps_incident_change' change.incident_id %}">#{{ change.incident_id }} {{ change.incident.title }}</a></td>
               <td>{{ change.get_from_status_display }} &rarr; <span class="rw-pill rw-pill--{{ change.to_status }}">{{ change.get_to_status_display }}</span></td>
               <td>{% if change.changed_by %}{{ change.changed_by.get_full_name|default:change.changed_by.email }}{% else %}System{% endif %}</td>
               <td><time datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|naturaltime }}</time></td>

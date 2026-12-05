@@ -5,7 +5,7 @@ from django.urls import reverse
 
 # The sidebar, grouped by the job at hand. Entries are models ("app.Model") or plain admin pages.
 NAVIGATION = [
-    ("Moderation", ["dashboard", "core.Incident", "moderation.AIAnalysis", "map"]),
+    ("Moderation", ["dashboard", "maps.Incident", "moderation.AIAnalysis", "map"]),
     ("Follow-up", ["moderation.StatusHistory", "moderation.RepairRecord"]),
     ("People", ["users.User"]),
     ("Community", ["community.Message"]),

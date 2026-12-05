@@ -1,7 +1,7 @@
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from core.models import Incident
+from maps.models import Incident
 from moderation.models import Review
 
 

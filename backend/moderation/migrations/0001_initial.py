@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("core", "0006_incident_photo"),
+        ("maps", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
@@ -76,7 +76,7 @@ class Migration(migrations.Migration):
                     models.OneToOneField(
                         on_delete=django.db.models.deletion.CASCADE,
                         related_name="ai_analysis",
-                        to="core.incident",
+                        to="maps.incident",
                     ),
                 ),
             ],
@@ -130,7 +130,7 @@ class Migration(migrations.Migration):
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.CASCADE,
                         related_name="repairs",
-                        to="core.incident",
+                        to="maps.incident",
                     ),
                 ),
             ],
@@ -148,7 +148,7 @@ class Migration(migrations.Migration):
                         primary_key=True,
                         related_name="review",
                         serialize=False,
-                        to="core.incident",
+                        to="maps.incident",
                     ),
                 ),
                 (
@@ -242,7 +242,7 @@ class Migration(migrations.Migration):
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.CASCADE,
                         related_name="status_history",
-                        to="core.incident",
+                        to="maps.incident",
                     ),
                 ),
             ],

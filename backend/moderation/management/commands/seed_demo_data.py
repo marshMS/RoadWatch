@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from core.models import Incident
+from maps.models import Incident
 from moderation import demo_data as data
 from moderation.demo_photos import make_photo
 from moderation.models import AIAnalysis, RepairRecord, Review, Severity, Status, StatusHistory

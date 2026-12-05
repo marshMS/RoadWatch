@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
-from core.models import Incident
+from maps.models import Incident
 from moderation.demo_data import REPAIRABLE
 from moderation.models import AIAnalysis, RepairRecord, Review, Status, StatusHistory
 

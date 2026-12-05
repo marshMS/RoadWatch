@@ -1,4 +1,4 @@
-from core.models import Incident
+from maps.models import Incident
 from moderation.models import Status
 from moderation.tests.base import ModerationTestCase, make_incident
 
@@ -39,7 +39,7 @@ class LiveMapTests(ModerationTestCase):
 class IncidentMapTests(ModerationTestCase):
 
     def map_points(self, incident):
-        response = self.client.get(f"/admin/core/incident/{incident.pk}/change/")
+        response = self.client.get(f"/admin/maps/incident/{incident.pk}/change/")
         self.assertContains(response, 'id="rw-incident-map"')
         return response.context["map_points"]
 
@@ -49,7 +49,7 @@ class IncidentMapTests(ModerationTestCase):
             points["incident"],
             {
                 "lat": 23.7511, "lng": 90.3934, "title": "Pothole at Karwan Bazar", "status": "confirmed",
-                "status_label": "Confirmed", "severity": 3, "url": f"/admin/core/incident/{self.checked.pk}/change/",
+                "status_label": "Confirmed", "severity": 3, "url": f"/admin/maps/incident/{self.checked.pk}/change/",
             },
         )
 
@@ -61,5 +61,5 @@ class IncidentMapTests(ModerationTestCase):
 
     def test_says_when_nothing_is_nearby(self):
         self.assertContains(
-            self.client.get(f"/admin/core/incident/{self.checked.pk}/change/"), "No other reports within 300 m."
+            self.client.get(f"/admin/maps/incident/{self.checked.pk}/change/"), "No other reports within 300 m."
         )

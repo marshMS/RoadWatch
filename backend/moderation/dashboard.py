@@ -7,7 +7,7 @@ from django.db.models import Count, F, Min, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
-from core.models import Incident
+from maps.models import Incident
 from moderation.models import AIAnalysis, Review, Status, StatusHistory
 
 WEEK = 7

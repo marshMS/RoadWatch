@@ -4,7 +4,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from core.models import Incident
+from maps.models import Incident
 from moderation.dashboard import build_dashboard
 from moderation.permissions import IsAdministrator
 from moderation.serializers import DashboardSerializer, IncidentFeatureSerializer

@@ -21,7 +21,7 @@ class AdminAccessTests(ModerationTestCase):
 
     def test_staff_who_are_not_administrators_are_refused(self):
         self.client.force_login(make_user("helper@example.com", "Helper", is_staff=True))
-        for url in (ADMIN_URL, "/admin/core/incident/", "/admin/map/"):
+        for url in (ADMIN_URL, "/admin/maps/incident/", "/admin/map/"):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 302)

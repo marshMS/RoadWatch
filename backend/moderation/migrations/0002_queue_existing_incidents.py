@@ -3,7 +3,7 @@ from django.db import migrations
 
 def queue_existing_incidents(apps, schema_editor):
     # New incidents get a review from a signal; ones made before this app need theirs here
-    Incident = apps.get_model("core", "Incident")
+    Incident = apps.get_model("maps", "Incident")
     Review = apps.get_model("moderation", "Review")
     Review.objects.bulk_create(
         Review(incident_id=pk) for pk in Incident.objects.filter(review=None).values_list("pk", flat=True)

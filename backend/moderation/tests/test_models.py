@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from core.models import Incident
+from maps.models import Incident
 from moderation.models import RepairRecord, Review, Status, StatusHistory
 from moderation.tests.base import ModerationTestCase, make_incident
 

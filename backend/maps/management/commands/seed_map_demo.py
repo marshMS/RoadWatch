@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 
-from core.models import Incident
+from maps.models import Incident
 from users.models import User
 
 # One real photo per category, e.g. maps/demo_photos/pothole.jpg

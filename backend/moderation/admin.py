@@ -10,8 +10,8 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import ngettext
 
-from core.admin import IncidentAdmin as CoreIncidentAdmin
-from core.models import Incident
+from maps.admin import IncidentAdmin as MapsIncidentAdmin
+from maps.models import Incident
 from moderation.forms import RejectIncidentsForm
 from moderation.models import AIAnalysis, RepairRecord, Review, Status, StatusHistory
 from moderation.services import set_status
@@ -45,7 +45,7 @@ def pill(value, label):
 
 @admin.display(description="Incident", ordering="incident__title")
 def incident_link(obj):
-    url = reverse("admin:core_incident_change", args=[obj.incident_id])
+    url = reverse("admin:maps_incident_change", args=[obj.incident_id])
     return format_html('<a href="{}">#{} {}</a>', url, obj.incident_id, obj.incident.title)
 
 
@@ -99,12 +99,12 @@ class RepairRecordInline(admin.TabularInline):
     formfield_overrides = {models.TextField: {"widget": forms.Textarea(attrs={"rows": 2, "cols": 60})}}
 
 
-# Replaces the plain registration in core.admin with the moderation tools
+# Replaces the plain registration in maps.admin with the moderation tools
 admin.site.unregister(Incident)
 
 
 @admin.register(Incident)
-class IncidentAdmin(CoreIncidentAdmin):
+class IncidentAdmin(MapsIncidentAdmin):
     list_description = (
         "Reports from the app, unconfirmed ones first. Confirm a report once it checks out, reject it with a "
         "reason, and move it on to resolved when the problem is fixed."
@@ -166,7 +166,7 @@ class IncidentAdmin(CoreIncidentAdmin):
                 "status": item.review.status,
                 "status_label": item.review.get_status_display(),
                 "severity": item.review.severity,
-                "url": reverse("admin:core_incident_change", args=[item.pk]),
+                "url": reverse("admin:maps_incident_change", args=[item.pk]),
             }
 
         return {"incident": point(incident), "nearby": [point(item) for item in nearby], "radius": NEARBY_METRES}

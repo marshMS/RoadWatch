@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from core.models import Incident
+from maps.models import Incident
 
 class IncidentListSerializer(serializers.ModelSerializer):
     class Meta:

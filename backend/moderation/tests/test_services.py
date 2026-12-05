@@ -1,4 +1,4 @@
-from core.models import Incident
+from maps.models import Incident
 from moderation.models import Status, StatusHistory
 from moderation.services import set_status
 from moderation.tests.base import ModerationTestCase

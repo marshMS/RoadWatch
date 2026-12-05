@@ -2,11 +2,11 @@ import re
 
 from django.db.models.fields.files import FieldFile
 
-from core.models import Incident
+from maps.models import Incident
 from moderation.models import AIAnalysis, RepairRecord, Status, StatusHistory
 from moderation.tests.base import ModerationTestCase, make_incident
 
-INCIDENT_URL = "/admin/core/incident/"
+INCIDENT_URL = "/admin/maps/incident/"
 
 
 class IncidentAdminTestCase(ModerationTestCase):

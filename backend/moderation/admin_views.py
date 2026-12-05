@@ -5,11 +5,11 @@ from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import Incident
+from maps.models import Incident
 from moderation import dashboard
 from moderation.models import AIAnalysis, Status
 
-INCIDENTS = "admin:core_incident_changelist"
+INCIDENTS = "admin:maps_incident_changelist"
 UNCONFIRMED = {"review__status__exact": Status.UNCONFIRMED}
 
 

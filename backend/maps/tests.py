@@ -9,7 +9,7 @@ from django.test import override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
 
-from core.models import Incident
+from maps.models import Incident
 from maps.management.commands.seed_map_demo import PHOTOS_FOLDER
 from moderation.models import AIAnalysis, Review, Status
 from users.models import User
@@ -174,10 +174,10 @@ class IncidentTests(APITestCase):
         self.assertEqual(point["properties"]["status"], "unconfirmed")
 
         self.client.force_login(administrator)
-        self.assertContains(self.client.get("/admin/core/incident/"), "Flooded road")
+        self.assertContains(self.client.get("/admin/maps/incident/"), "Flooded road")
         self.assertContains(self.client.get("/admin/moderation/aianalysis/"), "Flooded road")
         self.assertContains(
-            self.client.get(f"/admin/core/incident/{incident.pk}/change/"),
+            self.client.get(f"/admin/maps/incident/{incident.pk}/change/"),
             "The image matches the selected category.",
         )
 

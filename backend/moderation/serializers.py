@@ -1,7 +1,7 @@
 from django.urls import reverse
 from rest_framework import serializers
 
-from core.models import Incident
+from maps.models import Incident
 from moderation.models import StatusHistory
 
 
@@ -95,4 +95,4 @@ class IncidentFeatureSerializer(serializers.ModelSerializer):
         return incident.review.get_severity_display() if incident.review.severity else None
 
     def get_admin_url(self, incident):
-        return reverse("admin:core_incident_change", args=[incident.pk])
+        return reverse("admin:maps_incident_change", args=[incident.pk])

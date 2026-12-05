@@ -6,7 +6,7 @@ staff included, is turned away. To make someone an administrator: People → Use
 
 ## How it fits together
 
-Each report sent from the app is an `Incident` (the `core` app). The admin keeps its own records beside it, in
+Each report sent from the app is an `Incident` (the `maps` app). The admin keeps its own records beside it, in
 the `moderation` app, so the incident model and its API stay as they are:
 
 | Record | What it holds |

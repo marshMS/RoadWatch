@@ -10,7 +10,7 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
 
 from ai.openrouter import verify_incident_category
-from core.models import Incident
+from maps.models import Incident
 from moderation.models import AIAnalysis
 from maps.serializers import (
     IncidentCreateSerializer,

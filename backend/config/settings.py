@@ -58,7 +58,6 @@ INSTALLED_APPS = [
 
     #local apps
     'maps',
-    'core',
     'moderation',
     'users',
     'places',

@@ -45,7 +45,7 @@ class SidebarTests(ModerationTestCase):
         def current(url):
             return [item["name"] for s in self.sections(url) for item in s["models"] if item["current"]]
 
-        self.assertEqual(current("/admin/core/incident/"), ["Incidents"])
+        self.assertEqual(current("/admin/maps/incident/"), ["Incidents"])
         self.assertEqual(current("/admin/"), ["Dashboard"])
 
     def test_add_links_only_where_adding_makes_sense(self):
@@ -55,7 +55,7 @@ class SidebarTests(ModerationTestCase):
         self.assertEqual(add_urls["Repairs"], "/admin/moderation/repairrecord/add/")
 
     def test_app_pages_still_open(self):
-        for url in ("/admin/core/", "/admin/moderation/", "/admin/users/", "/admin/places/"):
+        for url in ("/admin/maps/", "/admin/moderation/", "/admin/users/", "/admin/places/"):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
 
@@ -63,7 +63,7 @@ class ListDescriptionTests(ModerationTestCase):
 
     def test_lists_open_with_a_line_on_what_they_are_for(self):
         for url, words in (
-            ("/admin/core/incident/", "reject it with a reason"),
+            ("/admin/maps/incident/", "reject it with a reason"),
             ("/admin/moderation/aianalysis/", "never changes an incident"),
             ("/admin/moderation/statushistory/", "nothing to edit here"),
             ("/admin/moderation/repairrecord/", "Add them from the incident"),

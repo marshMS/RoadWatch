@@ -96,7 +96,7 @@ class MapPayloadTests(ModerationTestCase):
             (props["status"], props["status_label"], props["severity"], props["severity_label"], props["category_name"]),
             ("confirmed", "Confirmed", 3, "High", "Pothole"),
         )
-        self.assertEqual(props["admin_url"], f"/admin/core/incident/{self.checked.pk}/change/")
+        self.assertEqual(props["admin_url"], f"/admin/maps/incident/{self.checked.pk}/change/")
 
     def test_severity_is_empty_until_a_moderator_sets_it(self):
         props = self.features()[self.new.pk]["properties"]
