@@ -20,15 +20,15 @@ from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import RedirectView
 
-from moderation.admin_views import moderation_map
+from maps.admin_views import live_map, live_map_data
 
 urlpatterns = [
     path('', RedirectView.as_view(pattern_name='admin:index')),
     # Before admin.site.urls, which would read "map" as an app name
-    path('admin/map/', admin.site.admin_view(moderation_map), name='moderation_map'),
+    path('admin/map/', admin.site.admin_view(live_map), name='live_map'),
+    path('admin/map/data/', admin.site.admin_view(live_map_data), name='live_map_data'),
     path('admin/', admin.site.urls),
     path('api/', include('maps.urls')), 
-    path('api/', include('moderation.urls')),
     path('api/community/', include('community.urls')),
     # Sign-up, current user, password reset (djoser) and JWT create/refresh/verify
     path('api/auth/', include('djoser.urls')),

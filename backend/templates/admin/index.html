@@ -1,0 +1,73 @@
+{% extends "admin/index.html" %}
+
+{% block coltype %}colM{% endblock %}
+
+{% block nav-sidebar %}{% include "admin/nav_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div id="content-main" class="app-list rw-dash">
+  <section class="rw-tiles" aria-label="Overview">
+    {% for tile in tiles %}
+      <a class="rw-tile" href="{{ tile.url }}">
+        <span class="rw-tile-value">{{ tile.value }}</span>
+        <span class="rw-tile-label">{{ tile.label }}</span>
+      </a>
+    {% endfor %}
+  </section>
+
+  <section class="rw-section">
+    <div class="rw-section-head">
+      <h2>Latest reports</h2>
+      <a href="{% url 'admin:maps_incident_changelist' %}">All incidents</a>
+    </div>
+    {% if latest_incidents %}
+      <table class="rw-table">
+        <thead>
+          <tr><th scope="col">Incident</th><th scope="col">Category</th><th scope="col">Reporter</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+          {% for incident in latest_incidents %}
+            <tr>
+              <td><a href="{% url 'admin:maps_incident_change' incident.pk %}">#{{ incident.pk }} {{ incident.title }}</a></td>
+              <td>{{ incident.get_category_display }}</td>
+              <td>{% if incident.user %}{{ incident.user.full_name|default:incident.user.email }}{% else %}Deleted account{% endif %}</td>
+              <td>{% if incident.resolved %}<span class="rw-pill rw-pill--resolved">Resolved</span>{% else %}<span class="rw-pill rw-pill--open">Open</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="rw-empty">No reports yet. New reports from the app appear here.</p>
+    {% endif %}
+  </section>
+
+  <section class="rw-section">
+    <div class="rw-section-head">
+      <h2>Latest resolve attempts</h2>
+      <a href="{% url 'admin:maps_resolveattempt_changelist' %}">All resolve attempts</a>
+    </div>
+    {% if latest_attempts %}
+      <table class="rw-table">
+        <thead>
+          <tr><th scope="col">Incident</th><th scope="col">Sent by</th><th scope="col">AI answer</th><th scope="col">Admin decision</th><th scope="col">When</th></tr>
+        </thead>
+        <tbody>
+          {% for attempt in latest_attempts %}
+            <tr>
+              <td><a href="{% url 'admin:maps_resolveattempt_change' attempt.pk %}">#{{ attempt.incident_id }} {{ attempt.incident.title }}</a></td>
+              <td>{% if attempt.user %}{{ attempt.user.full_name|default:attempt.user.email }}{% else %}Deleted account{% endif %}</td>
+              <td>{{ attempt.get_status_display }}</td>
+              <td>{{ attempt.get_admin_decision_display|default:"Not checked" }}</td>
+              <td><time datetime="{{ attempt.created_at|date:'c' }}">{{ attempt.created_at|timesince }} ago</time></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="rw-empty">No resolve attempts yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

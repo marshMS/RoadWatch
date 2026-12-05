@@ -47,7 +47,6 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'django.contrib.humanize',
 
     #3rd party apps
     'corsheaders',
@@ -58,7 +57,6 @@ INSTALLED_APPS = [
 
     #local apps
     'maps',
-    'moderation',
     'users',
     'places',
     'ai',
@@ -162,9 +160,6 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
-    'DEFAULT_THROTTLE_RATES': {
-        'moderation': '120/minute',
-    },
 }
 
 SIMPLE_JWT = {

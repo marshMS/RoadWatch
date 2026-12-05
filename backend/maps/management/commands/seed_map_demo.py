@@ -15,7 +15,6 @@ PHOTOS_FOLDER = Path(__file__).resolve().parents[2] / "demo_photos"
 PASSWORD = "123"
 
 # (email, full name, phone). Each has reports, so My Reports in the app has something to show.
-# The moderation app's seed_demo_data uses these same users and photos.
 USERS = [
     ("fazly@gmail.com", "Fazly Fardin", "01711000001"),
     ("sadia@gmail.com", "Sadia Islam", "01811000002"),
