@@ -14,10 +14,21 @@ export type IncidentDetail = Incident & {
   description: string;
   category_name: string;
   photo: string | null; // its URL; old incidents have none
+  resolved: boolean; // true once the AI has checked a photo showing it fixed
 };
 
 // One of my own reports (GET /api/my-reports/); it has the same fields as IncidentDetail
 export type MyReport = IncidentDetail;
+
+// What the AI answered about a resolve photo (POST /api/incidents/<id>/resolve/)
+// RESOLVED: same place and fixed. The others mean the incident stays open.
+export type ResolveStatus = 'RESOLVED' | 'NOT_RESOLVED' | 'DIFFERENT_PLACE' | 'UNCERTAIN';
+
+export type ResolveResult = {
+  resolved: boolean;
+  attempt_id: number;
+  verification: { status: ResolveStatus; reason: string };
+};
 
 // What the app sends to create an incident (POST /api/incidents/)
 export type NewIncident = {

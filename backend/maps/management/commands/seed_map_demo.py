@@ -14,12 +14,12 @@ PHOTOS_FOLDER = Path(__file__).resolve().parents[2] / "demo_photos"
 # Every demo user logs in with this password. Only for testing on your own PC.
 PASSWORD = "123"
 
-# (email, full name, phone). Fazly gets the most reports, to test My Reports in the app.
+# (email, full name, phone). Each has reports, so My Reports in the app has something to show.
+# The moderation app's seed_demo_data uses these same users and photos.
 USERS = [
     ("fazly@gmail.com", "Fazly Fardin", "01711000001"),
     ("sadia@gmail.com", "Sadia Islam", "01811000002"),
     ("rafi@gmail.com", "Rafi Ahmed", "01911000003"),
-    ("nusrat@gmail.com", "Nusrat Jahan", "01611000004"),
 ]
 
 C = Incident.Category
@@ -74,22 +74,22 @@ REPORTS = [
     ("rafi@gmail.com", C.BLOCKED_ROAD, 23.8184, 90.4202,
      "Broken-down truck on Kuril flyover",
      "A loaded truck broke down on the flyover ramp. Only one lane is moving."),
-    ("nusrat@gmail.com", C.POTHOLE, 23.7397, 90.4142,
+    ("sadia@gmail.com", C.POTHOLE, 23.7397, 90.4142,
      "Pothole in front of Shantinagar market",
      "A wide pothole has opened in front of the market. Rickshaws tip when they go through it."),
-    ("nusrat@gmail.com", C.ACCIDENT_OBSTRUCTION, 23.7806, 90.4167,
+    ("rafi@gmail.com", C.ACCIDENT_OBSTRUCTION, 23.7806, 90.4167,
      "Car crash at Gulshan 1 circle",
      "Two cars collided at the circle. They have not been moved yet and traffic is going around them."),
-    ("nusrat@gmail.com", C.ROAD_DIGGING, 23.7974, 90.4235,
+    ("sadia@gmail.com", C.ROAD_DIGGING, 23.7974, 90.4235,
      "Metro work narrows the road at Notun Bazar",
      "The road is dug up for metro rail work. Only a small part of the road is open for cars."),
-    ("nusrat@gmail.com", C.DAMAGED_SURFACE, 23.7598, 90.3626,
+    ("rafi@gmail.com", C.DAMAGED_SURFACE, 23.7598, 90.3626,
      "Uneven road near Mohammadpur Town Hall",
      "The road was repaired badly and is now uneven. Cars scrape the bottom at the bump."),
-    ("nusrat@gmail.com", C.BROKEN_DRAINAGE, 23.7389, 90.3836,
+    ("sadia@gmail.com", C.BROKEN_DRAINAGE, 23.7389, 90.3836,
      "Missing drain cover at Science Lab",
      "A drain cover is missing near the crossing. Someone put a stick in it as a warning."),
-    ("nusrat@gmail.com", C.CONSTRUCTION_DEBRIS, 23.8136, 90.4246,
+    ("rafi@gmail.com", C.CONSTRUCTION_DEBRIS, 23.8136, 90.4246,
      "Sand pile at Bashundhara gate",
      "A big pile of sand is on the road beside the gate. It spreads onto the road when it rains."),
     ("sadia@gmail.com", C.BLOCKED_ROAD, 23.7511, 90.3934,
@@ -99,6 +99,29 @@ REPORTS = [
      "Motorbike accident at Agargaon",
      "A motorbike and a CNG collided near Taltola. The CNG is still lying on the road."),
 ]
+
+
+def demo_photo(category):
+    """A copy of the category's photo from the demo_photos folder, ready to save on an incident"""
+    photo = PHOTOS_FOLDER / f"{category}.jpg"
+    # A new file name every run, e.g. pothole_3f9a1c.jpg. If the name were reused,
+    # the phone would show the old picture it cached for that address.
+    return ContentFile(photo.read_bytes(), name=f"{category}_{uuid4().hex[:6]}.jpg")
+
+
+def create_demo_users():
+    """Creates the demo users if they don't exist, and sets their password. Returns them by email."""
+    users = {}
+    for email, full_name, phone in USERS:
+        user = User.objects.filter(email=email).first()
+        if user is None:
+            user = User.objects.create_user(email=email, password=PASSWORD, full_name=full_name, phone=phone)
+        else:
+            # The password may have been changed while testing, so set it again
+            user.set_password(PASSWORD)
+            user.save()
+        users[email] = user
+    return users
 
 
 class Command(BaseCommand):
@@ -113,7 +136,7 @@ class Command(BaseCommand):
             incident.photo.delete(save=False)
         Incident.objects.all().delete()
 
-        users = self.create_users()
+        users = create_demo_users()
 
         for email, category, latitude, longitude, title, description in REPORTS:
             Incident.objects.create(
@@ -121,31 +144,10 @@ class Command(BaseCommand):
                 title=title,
                 description=description,
                 category=category,
-                photo=self.photo_for(category),
+                photo=demo_photo(category),
                 latitude=latitude,
                 longitude=longitude,
             )
 
         self.stdout.write(self.style.SUCCESS(f"Created {len(REPORTS)} demo incidents."))
         self.stdout.write(f"Log in as any demo user with the password {PASSWORD}, e.g. fazly@gmail.com")
-
-    def photo_for(self, category):
-        """A copy of the category's photo from the demo_photos folder, ready to save on an incident"""
-        photo = PHOTOS_FOLDER / f"{category}.jpg"
-        # A new file name every run, e.g. pothole_3f9a1c.jpg. If the name were reused,
-        # the phone would show the old picture it cached for that address.
-        return ContentFile(photo.read_bytes(), name=f"{category}_{uuid4().hex[:6]}.jpg")
-
-    def create_users(self):
-        """Creates the demo users if they don't exist, and sets their password. Returns them by email."""
-        users = {}
-        for email, full_name, phone in USERS:
-            user = User.objects.filter(email=email).first()
-            if user is None:
-                user = User.objects.create_user(email=email, password=PASSWORD, full_name=full_name, phone=phone)
-            else:
-                # The password may have been changed while testing, so set it again
-                user.set_password(PASSWORD)
-                user.save()
-            users[email] = user
-        return users

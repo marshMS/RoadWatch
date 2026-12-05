@@ -9,7 +9,13 @@ import { X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 
-export default function MainCam() {
+type Props = {
+  // What to do with the photo after "Use photo".
+  // Leave it out to open the report form (a new incident); the resolve screen passes its own.
+  onUsePhoto?: (photoUri: string) => void;
+};
+
+export default function MainCam({ onUsePhoto }: Props) {
   const [permission, requestPermission] = useCameraPermissions();
 
   const cameraRef = useRef<CameraView | null>(null);
@@ -60,6 +66,10 @@ export default function MainCam() {
               photoUri={photoUri}
               onRetake={() => setPhotoUri(null)}
               onUsePhoto={() => {
+                  if (onUsePhoto) {
+                    onUsePhoto(photoUri);
+                    return;
+                  }
                   router.push({
                     pathname: "/report",
                     params: { photoUri },

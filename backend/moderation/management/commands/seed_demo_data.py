@@ -7,16 +7,17 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from maps.management.commands.seed_map_demo import PASSWORD, create_demo_users, demo_photo
 from maps.models import Incident
 from moderation import demo_data as data
-from moderation.demo_photos import make_photo
 from moderation.models import AIAnalysis, RepairRecord, Review, Severity, Status, StatusHistory
 
 STATUS_MIX = (
     [Status.UNCONFIRMED] * 10 + [Status.CONFIRMED] * 12 + [Status.RESOLVED] * 8
     + [Status.EXPIRED] * 5 + [Status.REJECTED] * 5
 )
-DEMO_EMAILS = [f"{handle}@example.com" for handle, _, _ in data.CITIZENS + data.MODERATORS]
+# Demo users from older versions of this command; removed so only the gmail demo users remain
+OLD_DEMO_EMAILS = [f"{handle}@example.com" for handle, _, _ in data.CITIZENS + data.MODERATORS]
 
 
 class Command(BaseCommand):
@@ -38,6 +39,7 @@ class Command(BaseCommand):
                 self.seed_incident(status)
 
         self.stdout.write(self.style.SUCCESS(f"Created {Incident.objects.count()} incidents."))
+        self.stdout.write(f"Log in as any demo user with the password {PASSWORD}, e.g. fazly@gmail.com")
 
     # -- setup ---------------------------------------------------------------
 
@@ -45,20 +47,13 @@ class Command(BaseCommand):
         for incident in Incident.objects.exclude(photo=""):
             incident.photo.delete(save=False)
         Incident.objects.all().delete()
-        get_user_model().objects.filter(email__in=DEMO_EMAILS).delete()
+        get_user_model().objects.filter(email__in=OLD_DEMO_EMAILS).delete()
 
     def seed_users(self):
-        # No password, so demo accounts can't be used to log in
-        def make(handle, first_name, last_name, is_staff=False):
-            return get_user_model().objects.create_user(
-                email=f"{handle}@example.com",
-                full_name=f"{first_name} {last_name}",
-                is_staff=is_staff,
-            )
-
-        citizens = [make(*person) for person in data.CITIZENS]
-        moderators = [make(*person, is_staff=True) for person in data.MODERATORS]
-        return citizens, moderators
+        # The same demo users as seed_map_demo (fazly, sadia and rafi @gmail.com, password 123).
+        # They send the reports and also appear as the moderators in the history.
+        users = list(create_demo_users().values())
+        return users, users
 
     # -- incidents -----------------------------------------------------------
 
@@ -74,7 +69,7 @@ class Command(BaseCommand):
             title=f"{Incident.Category(category).label} at {place}",
             description=self.rng.choice(data.DESCRIPTIONS[category]),
             category=category,
-            photo=make_photo(category, self.rng),
+            photo=demo_photo(category),  # the real photo for this category, from maps/demo_photos
             latitude=lat + self.jitter(0.0015),
             longitude=lng + self.jitter(0.0015),
         )

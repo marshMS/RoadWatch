@@ -1,5 +1,5 @@
 import { Image, Pressable, Text, View } from "react-native";
-import { ChevronRight, MapPin } from "lucide-react-native";
+import { ChevronRight, CircleCheck, MapPin } from "lucide-react-native";
 
 import CategoryBadge from "@/components/my_reports/category_badge";
 import { MyReport } from "@/types/incident";
@@ -24,7 +24,15 @@ export default function ReportCard({ report, onPress }: Props) {
       )}
 
       <View className="ml-3 flex-1 gap-1.5">
-        <CategoryBadge category={report.category} categoryName={report.category_name} />
+        <View className="flex-row items-center gap-2">
+          <CategoryBadge category={report.category} categoryName={report.category_name} />
+          {report.resolved ? (
+            <View className="flex-row items-center rounded-full bg-success-tint px-2.5 py-1">
+              <CircleCheck size={12} color={colors.successInk} />
+              <Text className="ml-1 text-caption font-bold text-success-ink">Resolved</Text>
+            </View>
+          ) : null}
+        </View>
 
         <Text className="text-body font-bold text-ink" numberOfLines={2}>
           {report.title}

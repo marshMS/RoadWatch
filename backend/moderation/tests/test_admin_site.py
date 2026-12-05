@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from community.models import Message
+from maps.models import ResolveAttempt
 from moderation.models import AIAnalysis, RepairRecord, StatusHistory
 from moderation.tests.base import PASSWORD, ModerationTestCase, make_user
 from places.models import Area
@@ -75,6 +76,10 @@ class EveryAdminPageTests(ModerationTestCase):
         # one row per registered model, so its change page has something to open
         Area.objects.create(name="Test Area", min_lat=23.70, max_lat=23.80, min_lng=90.40, max_lng=90.50)
         Message.objects.create(room="mirpur", user=self.moderator, text="Road 10 is clear")
+        ResolveAttempt.objects.create(
+            incident=self.old, user=self.moderator, photo="resolve_attempts/after.jpg",
+            status=ResolveAttempt.Status.NOT_RESOLVED, reason="The pothole is still there.",
+        )
 
     def test_list_add_and_change_pages_open(self):
         request = self.client.get(ADMIN_URL).wsgi_request

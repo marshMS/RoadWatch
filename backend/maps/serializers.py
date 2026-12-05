@@ -19,6 +19,7 @@ class IncidentDetailViewSerializer(serializers.ModelSerializer):
             "category", "category_name",
             "photo",
             "latitude", "longitude",
+            "resolved",
         ]
 
 
@@ -28,6 +29,12 @@ class IncidentCreateSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "description", "category", "photo", "latitude", "longitude"]
         # every new report needs a photo
         extra_kwargs = {"photo": {"required": True, "allow_empty_file": False}}
+
+
+class ResolveIncidentSerializer(serializers.Serializer):
+    """The new photo sent to POST /api/incidents/<id>/resolve/"""
+
+    photo = serializers.ImageField(allow_empty_file=False)
 
 
 class MyReportSerializer(serializers.ModelSerializer):
@@ -43,4 +50,5 @@ class MyReportSerializer(serializers.ModelSerializer):
             "category", "category_name",
             "photo",
             "latitude", "longitude",
+            "resolved",
         ]

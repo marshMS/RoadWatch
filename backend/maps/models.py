@@ -44,3 +44,33 @@ class Incident(models.Model):
 
     def __str__(self):
         return f"{self.get_category_display()}: {self.title}"
+
+
+class ResolveAttempt(models.Model):
+    """Someone sent a new photo to say an incident is fixed, and what the AI answered.
+
+    Every attempt is kept, even when the AI says no, so there is a record of who tried and with which photo.
+    """
+
+    # What the AI can answer; only RESOLVED marks the incident as resolved
+    class Status(models.TextChoices):
+        RESOLVED = "RESOLVED", "Resolved"
+        NOT_RESOLVED = "NOT_RESOLVED", "Not resolved yet"
+        DIFFERENT_PLACE = "DIFFERENT_PLACE", "Different place"
+        UNCERTAIN = "UNCERTAIN", "Uncertain"
+
+    incident = models.ForeignKey(Incident, on_delete=models.CASCADE, related_name="resolve_attempts")
+    # who sent the photo; the attempt stays if the account is deleted
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="resolve_attempts"
+    )
+    photo = models.ImageField(upload_to="resolve_attempts/%Y/%m/")
+    status = models.CharField(max_length=20, choices=Status.choices)
+    reason = models.TextField()  # the AI's explanation
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"#{self.incident_id} {self.get_status_display()}"

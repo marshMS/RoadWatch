@@ -69,10 +69,17 @@ class SeedDemoDataTests(TestCase):
         for incident in resolved:
             self.assertTrue(incident.repairs.filter(stage=RepairRecord.Stage.DONE).exists())
 
-    def test_demo_users_cannot_log_in(self):
+    def test_demo_users_log_in_with_the_demo_password(self):
         demo_users = get_user_model().objects.exclude(pk=self.real_admin.pk)
-        self.assertTrue(demo_users.exists())
-        self.assertFalse(any(user.has_usable_password() for user in demo_users))
+        self.assertEqual(
+            sorted(demo_users.values_list("email", flat=True)),
+            ["fazly@gmail.com", "rafi@gmail.com", "sadia@gmail.com"],
+        )
+        self.assertTrue(all(user.check_password("123") for user in demo_users))
+
+    def test_reports_use_the_real_demo_photos(self):
+        for incident in Incident.objects.all():
+            self.assertTrue(incident.photo.name.startswith("incidents/") and incident.category in incident.photo.name)
 
     def test_running_twice_does_not_duplicate_or_touch_real_users(self):
         counts = (Incident.objects.count(), get_user_model().objects.count())

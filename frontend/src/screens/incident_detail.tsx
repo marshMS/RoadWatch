@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Linking, ScrollView, Text, View } from "react-native";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { isAxiosError } from "axios";
 import { MapPin, Tag } from "lucide-react-native";
 
@@ -9,12 +9,15 @@ import Button from "@/components/ui/Button";
 import CategoryBadge from "@/components/my_reports/category_badge";
 import DetailRow from "@/components/my_reports/detail_row";
 import { getIncident } from "@/api/incidents";
+import { useAuth } from "@/context/AuthContext";
 import { IncidentDetail } from "@/types/incident";
 import { colors } from "@/theme/colors";
 
 
 /** One incident from the map, with its photo and details */
 export default function IncidentDetailScreen() {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
   // The incident's id comes from the address, e.g. /incident/12
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -22,20 +25,28 @@ export default function IncidentDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Load the incident once, when the screen opens
-  useEffect(() => {
-    async function load() {
-      try {
-        setIncident(await getIncident(id));
-      } catch (err) {
-        const notFound = isAxiosError(err) && err.response?.status === 404;
-        setError(notFound ? "This incident was not found. It may have been resolved." : "Could not load this incident.");
-      } finally {
-        setLoading(false);
+  // Load the incident every time this screen is shown,
+  // so it shows "resolved" straight after coming back from the resolve screen
+  useFocusEffect(
+    useCallback(() => {
+      async function load() {
+        try {
+          setIncident(await getIncident(id));
+        } catch (err) {
+          const notFound = isAxiosError(err) && err.response?.status === 404;
+          setError(notFound ? "This incident was not found." : "Could not load this incident.");
+        } finally {
+          setLoading(false);
+        }
       }
-    }
-    load();
-  }, [id]);
+      load();
+    }, [id])
+  );
+
+  // Resolving needs an account, so logged-out users log in first
+  function openResolve() {
+    router.push(isAuthenticated ? `/resolve/${id}` : "/login");
+  }
 
   // Opens the place in Google Maps (or the phone's map app)
   function openInMaps() {
@@ -98,7 +109,15 @@ export default function IncidentDetailScreen() {
       </View>
 
       <View className="mt-4 gap-3 px-5">
-        <Banner variant="info" message="Reported by a RoadWatch user. Take care when passing this place." />
+        {incident.resolved ? (
+          <Banner variant="success" message="This problem has been fixed." />
+        ) : (
+          <>
+            <Banner variant="info" message="Reported by a RoadWatch user. Take care when passing this place." />
+            {/* Opens the camera; the AI checks the new photo shows the problem fixed */}
+            <Button title="It's fixed — resolve it" onPress={openResolve} />
+          </>
+        )}
         <Button title="Open in Google Maps" variant="secondary" onPress={openInMaps} />
       </View>
     </ScrollView>

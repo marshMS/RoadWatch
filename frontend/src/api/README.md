@@ -43,8 +43,11 @@ EXPO_PUBLIC_API_URL=http://192.168.0.101:8000
 | `getIncidents()` | `GET /api/incidents/` | No |
 | `getIncident(id)` | `GET /api/incidents/<id>/` | No |
 | `createIncident(incident)` | `POST /api/incidents/` | Yes |
+| `resolveIncident(id, photoUri)` | `POST /api/incidents/<id>/resolve/` | Yes |
 
 `createIncident` sends form data instead of JSON, because it includes a photo. Pass the photo's file address on the phone as `photoUri`. The backend sets the user from the token, so the app never sends it.
+
+`resolveIncident` sends a new photo of the place; the AI checks it is the same place and the problem is fixed. It returns the AI's answer whether or not the incident got resolved, so check `result.resolved` (and `result.verification.status` for why not).
 
 ### `my_reports.ts`
 
@@ -52,7 +55,6 @@ EXPO_PUBLIC_API_URL=http://192.168.0.101:8000
 |---|---|---|
 | `getMyReports()` | `GET /api/my-reports/` | Yes |
 | `getMyReport(id)` | `GET /api/my-reports/<id>/` | Yes |
-| `deleteMyReport(id)` | `DELETE /api/my-reports/<id>/` | Yes |
 
 The backend only returns the logged-in user's reports; someone else's report gives `404`.
 

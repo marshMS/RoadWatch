@@ -9,7 +9,7 @@ from django.test import override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
 
-from maps.models import Incident
+from maps.models import Incident, ResolveAttempt
 from maps.management.commands.seed_map_demo import PHOTOS_FOLDER
 from moderation.models import AIAnalysis, Review, Status
 from users.models import User
@@ -351,3 +351,133 @@ class MyReportTests(APITestCase):
     def test_reports_cannot_be_sent_or_edited_here(self):
         self.assertEqual(self.client.post(MY_REPORTS, {"title": "x"}).status_code, 405)
         self.assertEqual(self.client.patch(f"{MY_REPORTS}{self.mine.id}/", {"title": "x"}).status_code, 405)
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA)
+class ResolveIncidentTests(APITestCase):
+    """POST /api/incidents/<id>/resolve/ with a new photo; the AI decides if it is fixed"""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="fixer@example.com", password="S3cure-pass-123", full_name="Fixer")
+        self.incident = Incident.objects.create(
+            title="Deep pothole",
+            description="Rickshaws have to go around it.",
+            category="pothole",
+            photo=make_photo(),
+            latitude=23.815,
+            longitude=90.426,
+        )
+        self.url = f"/api/incidents/{self.incident.id}/resolve/"
+
+    def ai_answers(self, status):
+        """Pretend the AI gave this answer, so the tests never call OpenRouter"""
+        patcher = patch("maps.views.check_resolved", return_value={"status": status, "reason": "Test reason."})
+        mock = patcher.start()
+        self.addCleanup(patcher.stop)
+        return mock
+
+    def resolve(self):
+        return self.client.post(self.url, {"photo": make_photo()}, format="multipart")
+
+    def test_new_incidents_are_not_resolved(self):
+        self.assertFalse(self.incident.resolved)
+
+    def test_you_must_be_logged_in(self):
+        mock_ai = self.ai_answers("RESOLVED")
+        self.assertEqual(self.resolve().status_code, 401)
+        mock_ai.assert_not_called()
+
+    def test_fixed_photo_marks_the_incident_resolved(self):
+        self.ai_answers("RESOLVED")
+        self.client.force_authenticate(self.user)
+        response = self.resolve()
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["resolved"])
+        self.incident.refresh_from_db()
+        self.assertTrue(self.incident.resolved)
+
+    def test_every_answer_is_saved_as_an_attempt(self):
+        self.ai_answers("RESOLVED")
+        self.client.force_authenticate(self.user)
+        response = self.resolve()
+
+        attempt = ResolveAttempt.objects.get()
+        self.assertEqual(response.data["attempt_id"], attempt.id)
+        self.assertEqual(attempt.incident, self.incident)
+        self.assertEqual(attempt.user, self.user)
+        self.assertEqual(attempt.status, "RESOLVED")
+        self.assertEqual(attempt.reason, "Test reason.")
+        self.assertTrue(attempt.photo.name.startswith("resolve_attempts/"))
+
+    def test_other_answers_keep_it_open(self):
+        self.client.force_authenticate(self.user)
+        for status in ("NOT_RESOLVED", "DIFFERENT_PLACE", "UNCERTAIN"):
+            with self.subTest(status=status):
+                with patch("maps.views.check_resolved", return_value={"status": status, "reason": "Test reason."}):
+                    response = self.resolve()
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.data["verification"]["status"], status)
+                self.assertFalse(response.data["resolved"])
+                self.incident.refresh_from_db()
+                self.assertFalse(self.incident.resolved)
+        # each try is kept, even though none of them resolved it
+        self.assertEqual(ResolveAttempt.objects.count(), 3)
+
+    def test_a_photo_is_required(self):
+        mock_ai = self.ai_answers("RESOLVED")
+        self.client.force_authenticate(self.user)
+        response = self.client.post(self.url, {}, format="multipart")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("photo", response.data)
+        mock_ai.assert_not_called()
+
+    def test_already_resolved(self):
+        mock_ai = self.ai_answers("RESOLVED")
+        self.incident.resolved = True
+        self.incident.save()
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.resolve().status_code, 400)
+        mock_ai.assert_not_called()
+
+    def test_incident_without_a_photo(self):
+        self.ai_answers("RESOLVED")
+        self.incident.photo = ""
+        self.incident.save()
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.resolve().status_code, 400)
+
+    def test_ai_failure_keeps_it_open(self):
+        self.client.force_authenticate(self.user)
+        with patch("maps.views.check_resolved", side_effect=RuntimeError("OpenRouter is down")):
+            response = self.resolve()
+        self.assertEqual(response.status_code, 503)
+        self.incident.refresh_from_db()
+        self.assertFalse(self.incident.resolved)
+        self.assertFalse(ResolveAttempt.objects.exists())
+
+    def test_detail_shows_resolved(self):
+        response = self.client.get(f"/api/incidents/{self.incident.id}/")
+        self.assertIs(response.data["resolved"], False)
+
+    def test_ai_gets_both_photos_and_answer_is_checked(self):
+        # Fake OpenRouter's reply, to test maps/ai/resolve.py itself
+        from maps.ai.resolve import check_resolved
+
+        reply = '```json\n{"status": "RESOLVED", "reason": "Same road, pothole filled."}\n```'
+        with patch("maps.ai.openrouter.requests.post") as post:
+            post.return_value.json.return_value = {"choices": [{"message": {"content": reply}}]}
+            result = check_resolved(self.incident, make_photo())
+
+        self.assertEqual(result, {"status": "RESOLVED", "reason": "Same road, pothole filled."})
+        content = post.call_args.kwargs["json"]["messages"][0]["content"]
+        photos = [part for part in content if part["type"] == "image_url"]
+        self.assertEqual(len(photos), 2)  # the report's photo and the new one
+        self.assertTrue(photos[0]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
+
+    def test_unknown_ai_answer_is_an_error(self):
+        from maps.ai.resolve import check_resolved
+
+        with patch("maps.ai.openrouter.requests.post") as post:
+            post.return_value.json.return_value = {"choices": [{"message": {"content": '{"status": "MAYBE", "reason": "x"}'}}]}
+            with self.assertRaises(ValueError):
+                check_resolved(self.incident, make_photo())
