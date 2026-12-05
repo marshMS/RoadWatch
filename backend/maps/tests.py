@@ -11,7 +11,6 @@ from rest_framework.test import APITestCase
 
 from maps.models import Incident, ResolveAttempt
 from maps.management.commands.seed_map_demo import PHOTOS_FOLDER
-from moderation.models import AIAnalysis, Review, Status
 from users.models import User
 
 URL = "/api/incidents/"
@@ -148,42 +147,14 @@ class IncidentTests(APITestCase):
         incident = Incident.objects.get(id=response.data["id"])
         self.assertEqual(incident.user, self.user)
 
-    def test_verified_submission_reaches_moderation_with_its_ai_result(self):
+    def test_ai_checks_the_photo_against_the_category(self):
         self.login()
-        response = self.client.post(URL, self.new_incident)
-        self.assertEqual(response.status_code, 201)
-        incident = Incident.objects.get(pk=response.data["id"])
-        self.assertEqual(incident.review.status, Status.UNCONFIRMED)
-        self.assertIsNone(incident.review.severity)
-        self.assertEqual(incident.ai_analysis.status, AIAnalysis.Status.DONE)
-        self.assertEqual(incident.ai_analysis.suggested_category, "waterlogging")
-        self.assertEqual(incident.ai_analysis.raw_response, self.mock_ai.return_value)
-        self.assertIsNotNone(incident.ai_analysis.completed_at)
+        self.client.post(URL, self.new_incident)
         self.mock_ai.assert_called_once()
         self.assertEqual(self.mock_ai.call_args.args[1], "Waterlogging")
 
-        administrator = User.objects.create_superuser(
-            email="admin@example.com", password="Test-pass-123", full_name="Administrator",
-        )
-        self.client.force_authenticate(administrator)
-        dashboard = self.client.get("/api/moderation/dashboard/")
-        self.assertEqual(dashboard.status_code, 200)
-        self.assertEqual(dashboard.data["pending_reports"], 2)
-        features = self.client.get("/api/moderation/map/").data["features"]
-        point = next(feature for feature in features if feature["properties"]["id"] == incident.pk)
-        self.assertEqual(point["properties"]["status"], "unconfirmed")
-
-        self.client.force_login(administrator)
-        self.assertContains(self.client.get("/admin/maps/incident/"), "Flooded road")
-        self.assertContains(self.client.get("/admin/moderation/aianalysis/"), "Flooded road")
-        self.assertContains(
-            self.client.get(f"/admin/maps/incident/{incident.pk}/change/"),
-            "The image matches the selected category.",
-        )
-
-    def test_mismatch_and_uncertain_do_not_create_moderation_records(self):
+    def test_mismatch_and_uncertain_are_not_saved(self):
         self.login()
-        before = (Incident.objects.count(), Review.objects.count(), AIAnalysis.objects.count())
         for verdict in ("MISMATCH", "UNCERTAIN"):
             with self.subTest(verdict=verdict):
                 result = {"status": verdict, "reason": "The selected category is not clearly visible."}
@@ -192,28 +163,15 @@ class IncidentTests(APITestCase):
                 response = self.client.post(URL, self.new_incident)
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(response.data["verification"], result)
-                self.assertEqual(
-                    (Incident.objects.count(), Review.objects.count(), AIAnalysis.objects.count()), before,
-                )
+                self.assertEqual(Incident.objects.count(), 1)
 
-    def test_ai_failure_returns_503_without_saving_a_submission(self):
+    def test_ai_failure_returns_503_without_saving(self):
         self.login()
         self.mock_ai.side_effect = TimeoutError("Provider timed out")
         with self.assertLogs("maps.views", level="ERROR"):
             response = self.client.post(URL, self.new_incident)
         self.assertEqual(response.status_code, 503)
         self.assertEqual(Incident.objects.count(), 1)
-        self.assertEqual(Review.objects.count(), 1)
-        self.assertFalse(AIAnalysis.objects.exists())
-
-    def test_analysis_save_failure_rolls_back_incident_and_review(self):
-        self.login()
-        with patch("maps.views.AIAnalysis.objects.create", side_effect=RuntimeError("Database failure")):
-            with self.assertRaises(RuntimeError):
-                self.client.post(URL, self.new_incident)
-        self.assertEqual(Incident.objects.count(), 1)
-        self.assertEqual(Review.objects.count(), 1)
-        self.assertFalse(AIAnalysis.objects.exists())
 
     def test_incident_stays_when_its_user_is_deleted(self):
         self.login()
@@ -481,3 +439,167 @@ class ResolveIncidentTests(APITestCase):
             post.return_value.json.return_value = {"choices": [{"message": {"content": '{"status": "MAYBE", "reason": "x"}'}}]}
             with self.assertRaises(ValueError):
                 check_resolved(self.incident, make_photo())
+
+    def test_resolved_incidents_are_not_on_the_map(self):
+        self.incident.resolved = True
+        self.incident.save()
+        # The map's list leaves it out...
+        self.assertEqual(self.client.get("/api/incidents/").data, [])
+        # ...but its own page still opens
+        response = self.client.get(f"/api/incidents/{self.incident.id}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIs(response.data["resolved"], True)
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA)
+class ResolveAttemptAdminTests(APITestCase):
+    """An admin can overrule the AI from the Resolve attempts page"""
+
+    URL = "/admin/maps/resolveattempt/"
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(email="admin@example.com", password="S3cure-pass-123", full_name="Admin")
+        self.client.force_login(self.admin)
+        self.incident = Incident.objects.create(
+            title="Deep pothole", description="Still there.", category="pothole", latitude=23.8, longitude=90.4,
+        )
+
+    def make_attempt(self, status):
+        return ResolveAttempt.objects.create(
+            incident=self.incident, photo="resolve_attempts/after.jpg", status=status, reason="Test reason.",
+        )
+
+    def run_action(self, action, attempt):
+        return self.client.post(self.URL, {"action": action, "_selected_action": [attempt.pk]}, follow=True)
+
+    def test_accept_resolves_the_incident_even_when_the_ai_said_no(self):
+        attempt = self.make_attempt("NOT_RESOLVED")
+        response = self.run_action("accept_attempts", attempt)
+        self.assertContains(response, "1 incident(s) marked as resolved.")
+
+        self.incident.refresh_from_db()
+        attempt.refresh_from_db()
+        self.assertTrue(self.incident.resolved)
+        self.assertEqual(attempt.admin_decision, "accepted")
+        self.assertEqual(attempt.reviewed_by, self.admin)
+        self.assertIsNotNone(attempt.reviewed_at)
+
+    def test_reject_reopens_an_incident_the_ai_resolved(self):
+        self.incident.resolved = True
+        self.incident.save()
+        attempt = self.make_attempt("RESOLVED")
+        self.assertContains(self.run_action("reject_attempts", attempt), "1 incident(s) reopened.")
+
+        self.incident.refresh_from_db()
+        attempt.refresh_from_db()
+        self.assertFalse(self.incident.resolved)
+        self.assertEqual(attempt.admin_decision, "rejected")
+
+    def test_list_shows_the_ai_answer_and_the_decision(self):
+        self.make_attempt("DIFFERENT_PLACE")
+        response = self.client.get(self.URL)
+        self.assertContains(response, "Different place")
+        self.assertContains(response, "Accept: mark the incident resolved")
+    def test_deciding_on_the_attempt_page(self):
+        # Pick "Rejected" in the Admin decision dropdown and press Save
+        self.incident.resolved = True
+        self.incident.save()
+        attempt = self.make_attempt("RESOLVED")
+        response = self.client.post(f"{self.URL}{attempt.pk}/change/", {"admin_decision": "rejected"})
+        self.assertEqual(response.status_code, 302)
+
+        self.incident.refresh_from_db()
+        attempt.refresh_from_db()
+        self.assertFalse(self.incident.resolved)
+        self.assertEqual(attempt.admin_decision, "rejected")
+        self.assertEqual(attempt.reviewed_by, self.admin)
+
+    def test_attempt_page_has_the_decision_dropdown(self):
+        attempt = self.make_attempt("NOT_RESOLVED")
+        response = self.client.get(f"{self.URL}{attempt.pk}/change/")
+        self.assertContains(response, 'name="admin_decision"')
+        self.assertContains(response, "Accepted (incident resolved)")
+    def test_admin_can_tick_resolved_on_the_incident_page(self):
+        url = f"/admin/maps/incident/{self.incident.pk}/change/"
+        self.assertContains(self.client.get(url), 'name="resolved"')
+
+
+class AdminDashboardAndMapTests(APITestCase):
+    """The admin home page (dashboard) and the Live map"""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(email="admin@example.com", password="S3cure-pass-123", full_name="Admin")
+        self.client.force_login(self.admin)
+        self.open_incident = Incident.objects.create(
+            title="Deep pothole", description="Still there.", category="pothole", latitude=23.8, longitude=90.4,
+        )
+        self.fixed_incident = Incident.objects.create(
+            title="Flooded road", description="Gone now.", category="waterlogging",
+            latitude=23.8005, longitude=90.4005, resolved=True,
+        )
+
+    def test_dashboard_shows_the_counts_and_latest_reports(self):
+        response = self.client.get("/admin/")
+        self.assertEqual(response.status_code, 200)
+        tiles = {tile["label"]: tile["value"] for tile in response.context["tiles"]}
+        self.assertEqual(tiles["Open incidents"], 1)
+        self.assertEqual(tiles["Resolved incidents"], 1)
+        self.assertContains(response, "Deep pothole")
+
+    def test_sidebar_has_the_dashboard_and_the_map(self):
+        response = self.client.get("/admin/")
+        self.assertContains(response, 'href="/admin/map/"')
+        self.assertContains(response, "Resolve attempts")
+
+    def test_live_map_page_opens(self):
+        response = self.client.get("/admin/map/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-source="/admin/map/data/"')
+
+    def test_map_data_has_every_incident_with_its_status(self):
+        features = self.client.get("/admin/map/data/").json()["features"]
+        statuses = {feature["properties"]["title"]: feature["properties"]["status"] for feature in features}
+        self.assertEqual(statuses, {"Deep pothole": "open", "Flooded road": "resolved"})
+
+    def test_incident_page_has_a_map_with_nearby_reports(self):
+        response = self.client.get(f"/admin/maps/incident/{self.open_incident.pk}/change/")
+        self.assertEqual(response.context["map_points"]["nearby"][0]["title"], "Flooded road")
+
+    def test_logged_out_users_cannot_see_the_map(self):
+        self.client.logout()
+        self.assertEqual(self.client.get("/admin/map/data/").status_code, 302)  # sent to the login page
+
+
+class IncidentAdminLimitsTests(APITestCase):
+    """An admin can fix the text and the resolved tick, but not what the reporter sent"""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(email="admin@example.com", password="S3cure-pass-123", full_name="Admin")
+        self.reporter = User.objects.create_user(email="reporter@example.com", password="S3cure-pass-123", full_name="Reporter")
+        self.other = User.objects.create_user(email="other@example.com", password="S3cure-pass-123", full_name="Other")
+        self.client.force_login(self.admin)
+        self.incident = Incident.objects.create(
+            user=self.reporter, title="Deep pothole", description="Still there.",
+            category="pothole", latitude=23.8, longitude=90.4,
+        )
+        self.url = f"/admin/maps/incident/{self.incident.pk}/change/"
+
+    def test_reporter_place_and_category_cannot_be_changed(self):
+        self.client.post(self.url, {
+            "title": "Deep pothole near the bus stop", "description": "Still there.", "resolved": "on",
+            # these are ignored: the page has no inputs for them
+            "user": self.other.pk, "category": "waterlogging", "latitude": 1, "longitude": 1,
+        })
+        self.incident.refresh_from_db()
+        self.assertEqual(self.incident.title, "Deep pothole near the bus stop")
+        self.assertTrue(self.incident.resolved)
+        self.assertEqual(self.incident.user, self.reporter)
+        self.assertEqual(self.incident.category, "pothole")
+        self.assertEqual((self.incident.latitude, self.incident.longitude), (23.8, 90.4))
+
+    def test_page_has_no_inputs_for_them(self):
+        html = self.client.get(self.url).content.decode()
+        for name in ("user", "category", "photo", "latitude", "longitude"):
+            self.assertNotIn(f'name="{name}"', html)
+
+    def test_incidents_cannot_be_added_here(self):
+        self.assertEqual(self.client.get("/admin/maps/incident/add/").status_code, 403)
