@@ -5,17 +5,13 @@ from django.urls import reverse
 
 # The sidebar, grouped by the job at hand. Entries are models ("app.Model") or plain admin pages.
 NAVIGATION = [
-    ("Moderation", ["dashboard", "core.Incident", "moderation.AIAnalysis", "map"]),
-    ("Follow-up", ["moderation.StatusHistory", "moderation.RepairRecord"]),
+    ("Incidents", ["dashboard", "maps.Incident", "maps.ResolveAttempt", "map"]),
     ("People", ["users.User"]),
     ("Community", ["community.Message"]),
+    ("Places", ["places.Area"]),
 ]
-NAV_NAMES = {
-    "moderation.AIAnalysis": "AI checks",
-    "moderation.StatusHistory": "Status changes",
-    "moderation.RepairRecord": "Repairs",
-}
-PAGES = {"dashboard": ("Dashboard", "admin:index"), "map": ("Live map", "moderation_map")}
+NAV_NAMES = {}  # a different sidebar name for a model, e.g. {"maps.ResolveAttempt": "Resolve checks"}
+PAGES = {"dashboard": ("Dashboard", "admin:index"), "map": ("Live map", "live_map")}
 
 
 class AdministratorLoginForm(AdminAuthenticationForm):
@@ -26,18 +22,18 @@ class AdministratorLoginForm(AdminAuthenticationForm):
 
 
 class RoadWatchAdminSite(admin.AdminSite):
-    """The moderation site is for administrators only: one role, full access."""
+    """The admin site is for administrators only: one role, full access."""
 
-    site_header = "RoadWatch Dhaka moderation"
+    site_header = "RoadWatch Dhaka admin"
     site_title = "RoadWatch Dhaka admin"
-    index_title = "Moderation dashboard"
+    index_title = "Dashboard"
     login_form = AdministratorLoginForm
 
     def has_permission(self, request):
         return super().has_permission(request) and request.user.is_superuser
 
     def index(self, request, extra_context=None):
-        from moderation.admin_views import dashboard_context  # needs the app registry ready
+        from maps.admin_views import dashboard_context  # needs the app registry ready
 
         return super().index(request, {**dashboard_context(), **(extra_context or {})})
 

@@ -16,7 +16,4 @@ export async function getMyReport(id: string) {
   return data;
 }
 
-/** Deletes one of my reports */
-export async function deleteMyReport(id: number) {
-  await api.delete(`/api/my-reports/${id}/`);
-}
+// To resolve one of my reports, use resolveIncident() in incidents.ts

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 
 import { getIncidents } from "@/api/incidents";
 import SidePanel from "@/components/home/SidePanel";
@@ -31,18 +31,21 @@ export default function MapScreen() {
   const [categoryOptions, setCategoryOptions] = useState<Category[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Load every incident once when the map opens, and again after a new report
-  useEffect(() => {
-    async function loadIncidents() {
-      try {
-        setIncidents(await getIncidents());
-      } catch (error) {
-        console.error("Error fetching incidents:", error);
+  // Load the incidents every time the map is shown: when the app opens, and when coming back
+  // from another screen, so a new report appears and a resolved one disappears straight away
+  useFocusEffect(
+    useCallback(() => {
+      async function loadIncidents() {
+        try {
+          setIncidents(await getIncidents()); // the backend leaves out resolved incidents
+        } catch (error) {
+          console.error("Error fetching incidents:", error);
+        }
       }
-    }
 
-    loadIncidents();
-  }, [reported]);
+      loadIncidents();
+    }, [reported])
+  );
 
   useEffect(() => {
   async function loadCategories() {

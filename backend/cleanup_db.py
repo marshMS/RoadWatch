@@ -7,7 +7,7 @@ django.setup()
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from core.models import Incident
+from maps.models import Incident
 
 User = get_user_model()
 

@@ -33,8 +33,11 @@ function RootNavigator() {
         <Stack.Screen name="report" options={{ headerShown: false }} />
         {/* Community has its own back button and title */}
         <Stack.Screen name="community" options={{ headerShown: false }} />
-        <Stack.Screen name="my-reports/index" />
-        <Stack.Screen name="my-reports/[id]" />
+        {/* My reports have their own back button */}
+        <Stack.Screen name="my-reports/index" options={{ headerShown: false }} />
+        <Stack.Screen name="my-reports/[id]" options={{ headerShown: false }} />
+        {/* Camera, then the AI's answer; full screen like the camera */}
+        <Stack.Screen name="resolve/[id]" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

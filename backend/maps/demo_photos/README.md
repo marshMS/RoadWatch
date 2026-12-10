@@ -1,6 +1,6 @@
 # Demo photos
 
-Used by `python manage.py seed_map_demo`: one photo per incident category. The file name must be the category's value (see `Incident.Category` in `core/models.py`), e.g. `pothole.jpg`.
+Used by `python manage.py seed_map_demo`: one photo per incident category. The file name must be the category's value (see `Incident.Category` in `maps/models.py`), e.g. `pothole.jpg`.
 
 Only for demo data on your own PC. To change a photo, replace the file with another `.jpg` of the same name.
 

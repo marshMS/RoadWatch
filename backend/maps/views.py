@@ -1,8 +1,8 @@
 import logging
 
 from django.db import transaction
-from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly, AllowAny
@@ -10,13 +10,14 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
 
 from ai.openrouter import verify_incident_category
-from core.models import Incident
-from moderation.models import AIAnalysis
+from maps.ai.resolve import check_resolved
+from maps.models import Incident, ResolveAttempt
 from maps.serializers import (
     IncidentCreateSerializer,
     IncidentDetailViewSerializer,
     IncidentListSerializer,
     MyReportSerializer,
+    ResolveIncidentSerializer,
 )
 
 
@@ -32,6 +33,12 @@ class IncidentViewSet(ModelViewSet):
     permission_classes = [IsAuthenticatedOrReadOnly]
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["category"]
+
+    def get_queryset(self):
+        # The map only shows problems that are still there; a resolved incident can still be opened by its id
+        if self.action == "list":
+            return Incident.objects.filter(resolved=False)
+        return Incident.objects.all()
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -60,17 +67,57 @@ class IncidentViewSet(ModelViewSet):
                 "verification": result,
             })
 
-        # AI verifies the evidence; a moderator still decides the review status.
-        # Keep the submission and its AI result together so the admin can show both.
+        # The AI agrees the photo shows this category, so save the report
+        serializer.save(user=self.request.user)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
+    def resolve(self, request, pk=None):
+        """
+        POST /api/incidents/<id>/resolve/   (logged-in users only)
+
+        Send a new photo of the place as "photo". The AI compares it with the report's photo;
+        if it is the same place and the problem looks fixed, the incident is marked resolved.
+        Every answer from the AI is saved as a ResolveAttempt, with the photo and who sent it.
+        """
+        incident = self.get_object()
+
+        if incident.resolved:
+            raise ValidationError({"detail": "This incident is already resolved."})
+        if not incident.photo:
+            raise ValidationError({"detail": "This incident has no photo to compare with."})
+
+        serializer = ResolveIncidentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        photo = serializer.validated_data["photo"]
+
+        try:
+            result = check_resolved(incident, photo)
+        except Exception as exc:
+            # No answer from the AI, so nothing is saved
+            logger.exception("AI resolve check failed")
+            raise AIVerificationUnavailable() from exc
+
+        is_resolved = result["status"] == ResolveAttempt.Status.RESOLVED
+
+        # Keep the attempt whatever the answer, and mark the incident resolved only on RESOLVED
         with transaction.atomic():
-            incident = serializer.save(user=self.request.user)
-            AIAnalysis.objects.create(
+            attempt = ResolveAttempt.objects.create(
                 incident=incident,
-                status=AIAnalysis.Status.DONE,
-                suggested_category=category,
-                raw_response=result,
-                completed_at=timezone.now(),
+                user=request.user,
+                photo=photo,
+                status=result["status"],
+                reason=result["reason"],
             )
+            if is_resolved:
+                incident.resolved = True
+                incident.save(update_fields=["resolved"])
+
+        # 400 when it is not the same place, not fixed, or unclear: the incident stays open
+        return Response(
+            {"resolved": is_resolved, "attempt_id": attempt.id, "verification": result},
+            status=200 if is_resolved else 400,
+        )
 
 class CategoryListView(APIView):
     permission_classes = [AllowAny]

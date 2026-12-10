@@ -21,13 +21,14 @@ Base URL in development: `http://localhost:8000` (on a phone, use your PC's LAN 
 | PATCH | `/api/auth/users/me/` | Yes | Update `full_name` or `phone` |
 | POST | `/api/auth/users/set_password/` | Yes | Change password |
 | POST | `/api/auth/users/reset_password/` | No | Request a password reset email |
-| GET | `/api/incidents/` | No | List incidents, newest first |
+| GET | `/api/incidents/` | No | List incidents that are not resolved yet, newest first |
 | GET | `/api/incidents/?category=<category>` | No | List incidents in one category |
 | GET | `/api/incidents/<id>/` | No | One incident |
 | POST | `/api/incidents/` | Yes | Create an incident |
 | PUT | `/api/incidents/<id>/` | Yes | Replace an incident (all fields) |
 | PATCH | `/api/incidents/<id>/` | Yes | Update some fields |
 | DELETE | `/api/incidents/<id>/` | Yes | Delete an incident |
+| POST | `/api/incidents/<id>/resolve/` | Yes | Send a new photo; the AI marks the incident resolved if it's fixed |
 | GET | `/api/my-reports/` | Yes | My own reports, newest first |
 | GET | `/api/my-reports/<id>/` | Yes | One of my reports |
 | DELETE | `/api/my-reports/<id>/` | Yes | Delete one of my reports |
@@ -173,7 +174,8 @@ Response `200`:
   "category_name": "Pothole",
   "photo": "http://localhost:8000/media/incidents/2026/11/photo.jpg",
   "latitude": 23.7842,
-  "longitude": 90.4305
+  "longitude": 90.4305,
+  "resolved": false
 }
 ```
 
@@ -191,6 +193,17 @@ Send `multipart/form-data` instead of JSON, because it includes a file:
 | `longitude` | `90.4305` |
 
 Response `201`: the same fields plus `id`, with `photo` as a URL. `PUT` takes the same fields, and `PATCH` takes any of them (JSON works if there is no photo); both respond `200`. `DELETE` responds `204`.
+
+#### Resolve: `POST /api/incidents/<id>/resolve/`
+
+Needs login. Send a new photo of the place as `photo` (`multipart/form-data`). The AI (OpenRouter, see `maps/ai/resolve.py`) compares it with the report's photo. New incidents start with `resolved: false`.
+
+| Response | When |
+|---|---|
+| `200` `{"resolved": true, "verification": {"status": "RESOLVED", "reason": "..."}}` | Same place and the problem is fixed; the incident is now resolved |
+| `400` `{"verification": {"status": "NOT_RESOLVED", "reason": "..."}}` | The AI said `NOT_RESOLVED`, `DIFFERENT_PLACE` or `UNCERTAIN`; the incident stays open |
+| `400` | No photo sent, the incident is already resolved, or it has no photo to compare with |
+| `503` | The AI could not be reached; try again later |
 
 ### My reports
 
