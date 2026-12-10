@@ -19,10 +19,10 @@ export default function MenuButton({ onPress }: Props) {
       accessibilityLabel="Open menu"
       hitSlop={8}
       onPress={onPress}
-      className="absolute left-3 h-11 w-11 items-center justify-center rounded-full bg-card shadow-md active:bg-action-tint"
+      className="absolute left-3 h-11 w-11 items-center justify-center rounded-full bg-action shadow-md active:bg-action-tint"
       style={{ top: insets.top + 8 }}
     >
-      <Menu size={22} color={colors.navy} />
+      <Menu size={22} color={colors.white} />
     </Pressable>
   );
 }

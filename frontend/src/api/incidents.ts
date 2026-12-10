@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 
 import { api } from '@/api/client';
-import type { Incident, IncidentDetail, NewIncident, ResolveResult } from '@/types/incident';
+import type { Incident, IncidentDetail, NewIncident, ResolveResult, ImprovedText, ImproveTextRequest } from '@/types/incident';
 
 // Incident endpoints, mounted at /api/incidents/ in the backend's maps/urls.py
 
@@ -59,4 +59,15 @@ export async function resolveIncident(id: number, photoUri: string) {
     }
     throw error; // no internet, server problem, already resolved, ...
   }
+}
+
+
+/**
+ * Turns text the user dictated (Bangla or English) into an English title and description (login needed).
+ * Nothing is saved. If the AI fails, the server still answers with a simple title.
+ */
+export async function improveReportText(body: ImproveTextRequest) {
+  // The AI can take a while, so wait up to 90 seconds
+  const { data } = await api.post<ImprovedText>('/api/incidents/improve-text/', body, { timeout: 90000 });
+  return data;
 }

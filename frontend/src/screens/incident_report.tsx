@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft } from "lucide-react-native";
 
-import { createIncident } from "@/api/incidents";
+import { createIncident, improveReportText } from "@/api/incidents";
 import CategoryPicker from "@/components/Incident_report/category_picker";
 import LocationCard, { type Coordinates } from "@/components/Incident_report/location_card";
 import PhotoAttachment from "@/components/Incident_report/photo_attachment";
@@ -15,6 +15,7 @@ import TextField from "@/components/ui/TextField";
 import { getErrorMessage } from "@/utils/errors";
 import { shrinkPhoto } from "@/utils/photo";
 import { colors } from "@/theme/colors";
+import VoiceHint from "@/components/Incident_report/voice_hint";
 
 type Errors = {
     photo?: string;
@@ -39,10 +40,41 @@ export default function IncidentReportScreen() {
     const [errors, setErrors] = useState<Errors>({});
     const [submitError, setSubmitError] = useState("");
 
+    const [improving, setImproving] = useState(false);
+    const [aiMessage, setAiMessage] = useState("");
+    const [beforeAi, setBeforeAi] = useState<{ title: string; description: string } | null>(null);
+
     function takePhoto() {
         // The camera is the screen before this one
         if (router.canGoBack()) router.back();
         else router.replace("/camera");
+    }
+
+        // Sends what the user dictated and fills in the English title and description
+    async function handleImprove() {
+        setImproving(true);
+        setAiMessage("");
+        try {
+            const result = await improveReportText({ text: description.trim(), category });
+            setBeforeAi({ title, description });
+            setTitle(result.title);
+            setDescription(result.description);
+            setAiMessage(result.source === "ai"
+                ? "Rewritten in English by AI. Check it before you submit."
+                : "The AI is busy, so we made a simple title. Edit it if needed.");
+        } catch (error) {
+            setAiMessage(getErrorMessage(error));
+        } finally {
+            setImproving(false);
+        }
+    }
+
+    function undoImprove() {
+        if (!beforeAi) return;
+        setTitle(beforeAi.title);
+        setDescription(beforeAi.description);
+        setBeforeAi(null);
+        setAiMessage("");
     }
 
     function handleSubmit() {
@@ -101,6 +133,37 @@ export default function IncidentReportScreen() {
 
                 <CategoryPicker selected={category} error={errors.category} onSelect={setCategory} />
 
+                <VoiceHint />
+
+                <TextField
+                    label="Description"
+                    value={description}
+                    error={errors.description}
+                    hint={`${description.length}/500`}
+                    onChangeText={setDescription}
+                    placeholder="Speak or type: what did you see? Can cars and rickshaws still pass?"
+                    maxLength={500}
+                    multiline
+                    textAlignVertical="top"
+                    style={{ minHeight: 112, paddingTop: 12 }}
+                />
+
+                {/* Needs at least 5 letters, like the backend */}
+                <View className="flex-row gap-2">
+                    <Button
+                        title="Improve with AI"
+                        variant="secondary"
+                        size="small"
+                        loading={improving}
+                        disabled={description.trim().length < 5}
+                        onPress={handleImprove}
+                        className="flex-1"
+                    />
+                    {beforeAi ? <Button title="Undo" variant="ghost" size="small" onPress={undoImprove} /> : null}
+                </View>
+
+                {aiMessage ? <Banner variant="ai" message={aiMessage} /> : null}
+
                 <TextField
                     label="Title"
                     value={title}
@@ -109,19 +172,6 @@ export default function IncidentReportScreen() {
                     onChangeText={setTitle}
                     placeholder="e.g. Road flooded, knee-deep water"
                     maxLength={100}
-                />
-
-                <TextField
-                    label="Description"
-                    value={description}
-                    error={errors.description}
-                    hint={`${description.length}/500`}
-                    onChangeText={setDescription}
-                    placeholder="What did you see? Can cars and rickshaws still pass?"
-                    maxLength={500}
-                    multiline
-                    textAlignVertical="top"
-                    style={{ minHeight: 112, paddingTop: 12 }}
                 />
 
                 <LocationCard location={location} error={errors.location} onFound={setLocation} />
