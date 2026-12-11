@@ -19,7 +19,7 @@ export default function SearchButton({ onPress, activeFilters }: Props) {
         accessibilityRole="button"
         accessibilityLabel="Search areas and categories"
       >
-        <Search size={18} color="#111827" strokeWidth={2.5} />
+        <Search size={18} color="#FFFFFF" strokeWidth={2.5} />
       </Pressable>
 
       {activeFilters > 0 && (
@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 24,
-    backgroundColor: "white",
+    backgroundColor: "#166BDB",
     borderWidth: 1,
     borderColor: "#d7d7e5",
     alignItems: "center",

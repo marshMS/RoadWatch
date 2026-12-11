@@ -21,7 +21,6 @@ export async function getIncident(id: string) {
 export async function createIncident(incident: NewIncident) {
   // A file can't be sent as JSON, so send a form
   const form = new FormData();
-  form.append('title', incident.title);
   form.append('description', incident.description);
   form.append('category', incident.category);
   form.append('latitude', String(incident.latitude));

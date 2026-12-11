@@ -19,11 +19,10 @@ type VerificationStatus =
 
 
 export default function VerificationScreen() {
-    const { photoUri, category, title, description, latitude, longitude } =
+    const { photoUri, category, description, latitude, longitude } =
         useLocalSearchParams<{
             photoUri: string;
             category: string;
-            title: string;
             description: string;
             latitude: string;
             longitude: string;
@@ -62,7 +61,6 @@ export default function VerificationScreen() {
                 );
 
                 await createIncident({
-                    title: title || "",
                     description: description || "",
                     category,
                     photoUri: compressedImage.uri,
@@ -106,7 +104,7 @@ export default function VerificationScreen() {
         }
 
         verifyReport();
-    }, [photoUri, category, title, description, latitude, longitude]);
+    }, [photoUri, category, description, latitude, longitude]);
 
     return (
         <View className="flex-1 bg-gray-950">

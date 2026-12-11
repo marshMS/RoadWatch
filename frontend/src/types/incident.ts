@@ -32,7 +32,6 @@ export type ResolveResult = {
 
 // What the app sends to create an incident (POST /api/incidents/)
 export type NewIncident = {
-  title: string;
   description: string;
   category: string;
   photoUri: string; // the photo file on the phone

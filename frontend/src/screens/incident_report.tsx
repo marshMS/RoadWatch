@@ -15,11 +15,11 @@ import TextField from "@/components/ui/TextField";
 import { getErrorMessage } from "@/utils/errors";
 import { shrinkPhoto } from "@/utils/photo";
 import { colors } from "@/theme/colors";
+import VoiceHint from "@/components/Incident_report/voice_hint";
 
 type Errors = {
     photo?: string;
     category?: string;
-    title?: string;
     description?: string;
     location?: string;
 };
@@ -32,7 +32,6 @@ export default function IncidentReportScreen() {
     const photoUri = params.photoUri?.replace(/%/g, "%25");
 
     const [category, setCategory] = useState("");
-    const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [location, setLocation] = useState<Coordinates | null>(null);
 
@@ -45,11 +44,11 @@ export default function IncidentReportScreen() {
         else router.replace("/camera");
     }
 
+
     function handleSubmit() {
         const newErrors: Errors = {};
         if (!photoUri) newErrors.photo = "Take a photo of the problem.";
         if (!category) newErrors.category = "Choose a category.";
-        if (!title.trim()) newErrors.title = "Write a short title.";
         if (!description.trim()) newErrors.description = "Describe the problem.";
         if (!location) newErrors.location = "We need your location.";
 
@@ -65,7 +64,6 @@ export default function IncidentReportScreen() {
             params: {
                 photoUri: photoUri!,
                 category,
-                title: title.trim(),
                 description: description.trim(),
                 latitude: String(location!.latitude),
                 longitude: String(location!.longitude),
@@ -101,15 +99,7 @@ export default function IncidentReportScreen() {
 
                 <CategoryPicker selected={category} error={errors.category} onSelect={setCategory} />
 
-                <TextField
-                    label="Title"
-                    value={title}
-                    error={errors.title}
-                    hint={`${title.length}/100`}
-                    onChangeText={setTitle}
-                    placeholder="e.g. Road flooded, knee-deep water"
-                    maxLength={100}
-                />
+                <VoiceHint />
 
                 <TextField
                     label="Description"
@@ -117,12 +107,14 @@ export default function IncidentReportScreen() {
                     error={errors.description}
                     hint={`${description.length}/500`}
                     onChangeText={setDescription}
-                    placeholder="What did you see? Can cars and rickshaws still pass?"
+                    placeholder="Speak or type: what did you see? Can cars and rickshaws still pass?"
                     maxLength={500}
                     multiline
                     textAlignVertical="top"
                     style={{ minHeight: 112, paddingTop: 12 }}
                 />
+
+                {/* Needs at least 5 letters, like the backend */}
 
                 <LocationCard location={location} error={errors.location} onFound={setLocation} />
 
