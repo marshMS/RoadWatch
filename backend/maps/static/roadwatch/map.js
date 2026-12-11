@@ -11,9 +11,24 @@
   const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-  // Dot colours: amber for open, green for resolved, with a white ring so they stand out on the map
-  const DOT_COLOURS = { open: "#f59e0b", resolved: "#22c55e" };
+  // Dot colour shows the category (keys match Incident.Category in maps/models.py), with a white ring
+  // so the dots stand out on the map
+  const CATEGORY_COLOURS = {
+    pothole: "#dc2626",
+    waterlogging: "#2563eb",
+    road_digging: "#92400e",
+    blocked_road: "#ea580c",
+    broken_drainage: "#0d9488",
+    construction_debris: "#7c3aed",
+    damaged_surface: "#db2777",
+    accident_obstruction: "#111827",
+  };
+  const OTHER_COLOUR = "#6b7280"; // a category added later without a colour yet
   const DOT_RING = "#ffffff";
+
+  function categoryColour(category) {
+    return CATEGORY_COLOURS[category] || OTHER_COLOUR;
+  }
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -45,7 +60,7 @@
       radius: radius || 8,
       color: DOT_RING,
       weight: 2,
-      fillColor: DOT_COLOURS[props.status],
+      fillColor: categoryColour(props.category),
       fillOpacity: 0.9,
     };
   }
