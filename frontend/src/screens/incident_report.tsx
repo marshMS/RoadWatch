@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft } from "lucide-react-native";
 
-import { createIncident, improveReportText } from "@/api/incidents";
+import { createIncident } from "@/api/incidents";
 import CategoryPicker from "@/components/Incident_report/category_picker";
 import LocationCard, { type Coordinates } from "@/components/Incident_report/location_card";
 import PhotoAttachment from "@/components/Incident_report/photo_attachment";
@@ -20,7 +20,6 @@ import VoiceHint from "@/components/Incident_report/voice_hint";
 type Errors = {
     photo?: string;
     category?: string;
-    title?: string;
     description?: string;
     location?: string;
 };
@@ -33,16 +32,11 @@ export default function IncidentReportScreen() {
     const photoUri = params.photoUri?.replace(/%/g, "%25");
 
     const [category, setCategory] = useState("");
-    const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [location, setLocation] = useState<Coordinates | null>(null);
 
     const [errors, setErrors] = useState<Errors>({});
     const [submitError, setSubmitError] = useState("");
-
-    const [improving, setImproving] = useState(false);
-    const [aiMessage, setAiMessage] = useState("");
-    const [beforeAi, setBeforeAi] = useState<{ title: string; description: string } | null>(null);
 
     function takePhoto() {
         // The camera is the screen before this one
@@ -50,38 +44,11 @@ export default function IncidentReportScreen() {
         else router.replace("/camera");
     }
 
-        // Sends what the user dictated and fills in the English title and description
-    async function handleImprove() {
-        setImproving(true);
-        setAiMessage("");
-        try {
-            const result = await improveReportText({ text: description.trim(), category });
-            setBeforeAi({ title, description });
-            setTitle(result.title);
-            setDescription(result.description);
-            setAiMessage(result.source === "ai"
-                ? "Rewritten in English by AI. Check it before you submit."
-                : "The AI is busy, so we made a simple title. Edit it if needed.");
-        } catch (error) {
-            setAiMessage(getErrorMessage(error));
-        } finally {
-            setImproving(false);
-        }
-    }
-
-    function undoImprove() {
-        if (!beforeAi) return;
-        setTitle(beforeAi.title);
-        setDescription(beforeAi.description);
-        setBeforeAi(null);
-        setAiMessage("");
-    }
 
     function handleSubmit() {
         const newErrors: Errors = {};
         if (!photoUri) newErrors.photo = "Take a photo of the problem.";
         if (!category) newErrors.category = "Choose a category.";
-        if (!title.trim()) newErrors.title = "Write a short title.";
         if (!description.trim()) newErrors.description = "Describe the problem.";
         if (!location) newErrors.location = "We need your location.";
 
@@ -97,7 +64,6 @@ export default function IncidentReportScreen() {
             params: {
                 photoUri: photoUri!,
                 category,
-                title: title.trim(),
                 description: description.trim(),
                 latitude: String(location!.latitude),
                 longitude: String(location!.longitude),
@@ -149,30 +115,6 @@ export default function IncidentReportScreen() {
                 />
 
                 {/* Needs at least 5 letters, like the backend */}
-                <View className="flex-row gap-2">
-                    <Button
-                        title="Improve with AI"
-                        variant="secondary"
-                        size="small"
-                        loading={improving}
-                        disabled={description.trim().length < 5}
-                        onPress={handleImprove}
-                        className="flex-1"
-                    />
-                    {beforeAi ? <Button title="Undo" variant="ghost" size="small" onPress={undoImprove} /> : null}
-                </View>
-
-                {aiMessage ? <Banner variant="ai" message={aiMessage} /> : null}
-
-                <TextField
-                    label="Title"
-                    value={title}
-                    error={errors.title}
-                    hint={`${title.length}/100`}
-                    onChangeText={setTitle}
-                    placeholder="e.g. Road flooded, knee-deep water"
-                    maxLength={100}
-                />
 
                 <LocationCard location={location} error={errors.location} onFound={setLocation} />
 

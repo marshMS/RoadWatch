@@ -32,23 +32,9 @@ export type ResolveResult = {
 
 // What the app sends to create an incident (POST /api/incidents/)
 export type NewIncident = {
-  title: string;
   description: string;
   category: string;
   photoUri: string; // the photo file on the phone
   latitude: number;
   longitude: number;
-};
-
-// What the app sends to tidy up dictated text (POST /api/incidents/improve-text/)
-export type ImproveTextRequest = {
-  text: string;
-  category?: string;
-};
-
-// The English title and description. source is "simple" when the AI failed and the server made a plain title
-export type ImprovedText = {
-  title: string;
-  description: string;
-  source: 'ai' | 'simple';
 };
