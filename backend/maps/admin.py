@@ -60,6 +60,7 @@ def nearby_points(incident):
             "lat": item.latitude,
             "lng": item.longitude,
             "title": item.title,
+            "category": item.category,
             "status": status_of(item),
             "status_label": "Resolved" if item.resolved else "Open",
             "url": reverse("admin:maps_incident_change", args=[item.pk]),
