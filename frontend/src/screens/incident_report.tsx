@@ -15,8 +15,7 @@ import TextField from "@/components/ui/TextField";
 import { getErrorMessage } from "@/utils/errors";
 import { shrinkPhoto } from "@/utils/photo";
 import { colors } from "@/theme/colors";
-import VoiceHint from "@/components/Incident_report/voice_hint";
-
+import VoiceButton from "@/components/Incident_report/voice_button";
 type Errors = {
     photo?: string;
     category?: string;
@@ -42,6 +41,11 @@ export default function IncidentReportScreen() {
         // The camera is the screen before this one
         if (router.canGoBack()) router.back();
         else router.replace("/camera");
+    }
+
+        // Adds what the user said to the end of the description (500 characters at most, like the field)
+    function addSpokenText(text: string) {
+        setDescription((old) => (old ? `${old} ${text}` : text).slice(0, 500));
     }
 
 
@@ -99,8 +103,6 @@ export default function IncidentReportScreen() {
 
                 <CategoryPicker selected={category} error={errors.category} onSelect={setCategory} />
 
-                <VoiceHint />
-
                 <TextField
                     label="Description"
                     value={description}
@@ -113,6 +115,8 @@ export default function IncidentReportScreen() {
                     textAlignVertical="top"
                     style={{ minHeight: 112, paddingTop: 12 }}
                 />
+
+                <VoiceButton onText={addSpokenText} />
 
                 {/* Needs at least 5 letters, like the backend */}
 
