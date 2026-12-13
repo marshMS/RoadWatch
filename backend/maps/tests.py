@@ -132,7 +132,7 @@ class IncidentTests(APITestCase):
         self.login()
         response = self.client.post(URL, self.new_incident)
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.data["title"], "Flooded road")
+        self.assertEqual(response.data["title"], "Waterlogging")
         self.assertEqual(Incident.objects.count(), 2)
 
     def test_photo_is_saved_with_the_incident(self):
@@ -194,11 +194,18 @@ class IncidentTests(APITestCase):
 
     # ---------- Wrong data is rejected ----------
 
-    def test_title_is_required(self):
+    def test_title_is_the_category_name(self):
+        # Without a title, and also when the app still sends one
         self.login()
         del self.new_incident["title"]
         response = self.client.post(URL, self.new_incident)
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["title"], "Waterlogging")
+
+        self.new_incident["title"] = "Something else"
+        self.new_incident["photo"] = make_photo()
+        response = self.client.post(URL, self.new_incident)
+        self.assertEqual(response.data["title"], "Waterlogging")
 
     def test_photo_is_required(self):
         self.login()
@@ -603,3 +610,5 @@ class IncidentAdminLimitsTests(APITestCase):
 
     def test_incidents_cannot_be_added_here(self):
         self.assertEqual(self.client.get("/admin/maps/incident/add/").status_code, 403)
+
+
