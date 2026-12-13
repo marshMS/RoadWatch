@@ -1,7 +1,7 @@
 import { ReactNode, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Sparkles, ArrowRight } from "lucide-react-native";
 
 import Button from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
@@ -46,9 +46,47 @@ export default function Panel() {
       </Text>
 
       <View className="mt-6 gap-3">
-        <Button title="Report incident" onPress={() => goTo("/camera")} />
-        <Button title="Community" variant="secondary" onPress={() => goTo("/community")} />
-      </View>
+      <Button title="Report incident" onPress={() => goTo("/camera")} />
+      <Button title="Community" variant="secondary" onPress={() => goTo("/community")} />
+      <Pressable
+  onPress={() => {
+    setIsOpen(false);
+    router.push(isAuthenticated ? "/ai-chat" : "/login");
+  }}
+  className="mt-1 overflow-hidden rounded-2xl border border-blue-200 bg-white p-4"
+  style={{
+    shadowColor: "#3985FF",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 5,
+  }}
+>
+  <View className="flex-row items-center">
+    <View className="h-12 w-12 items-center justify-center rounded-2xl bg-action-tint">
+      <Sparkles size={25} color={colors.action} />
+    </View>
+
+    <View className="ml-3 flex-1">
+      <Text className="text-title-m font-extrabold text-navy">
+        RoadWatch AI
+      </Text>
+      <Text className="mt-1 text-caption text-muted">
+        Ask anything about road incidents
+      </Text>
+    </View>
+
+    <ArrowRight size={21} color={colors.action} />
+  </View>
+
+  <View className="mt-3 flex-row items-center">
+    <Sparkles size={13} color={colors.action} />
+    <Text className="ml-2 text-caption font-semibold text-action">
+      AI-powered road insights
+    </Text>
+  </View>
+</Pressable>
+    </View>
 
       <Text className="mt-4 text-center text-caption text-muted">
         Your report can help protect other road users.

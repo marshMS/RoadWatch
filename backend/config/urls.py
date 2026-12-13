@@ -34,6 +34,7 @@ urlpatterns = [
     path('api/auth/', include('djoser.urls')),
     path('api/auth/', include('djoser.urls.jwt')),
     path("api/", include("places.urls")),
+    path("api/ai/", include("ai.urls")),
 ]
 
 # Show uploaded photos in development (does nothing when DEBUG is off)

@@ -18,6 +18,7 @@ import MenuButton from "@/components/map/menu_button";
 import Panel from "@/components/map/panel";
 import { Area } from "@/types/area"; 
 import { Incident } from "@/types/incident";
+import AIChatButton from "@/components/map/ai_chat_button";
 
 export default function MapScreen() {
   // The id of the report the user has just submitted, if any
