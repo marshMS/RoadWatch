@@ -29,7 +29,10 @@ class IncidentCreateSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "description", "category", "photo", "latitude", "longitude"]
         # every new report needs a photo
         read_only_fields = ["id"]
-        extra_kwargs = {"photo": {"required": True, "allow_empty_file": False}}
+        extra_kwargs = {
+            "photo": {"required": True, "allow_empty_file": False},
+            "title": {"required": False},
+        }
 
 
 class ResolveIncidentSerializer(serializers.Serializer):
