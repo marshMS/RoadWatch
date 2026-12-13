@@ -8,6 +8,7 @@ django.setup()
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from maps.models import Incident
+from django.db import transaction, connection
 
 User = get_user_model()
 
@@ -16,6 +17,26 @@ def show_counts():
     print("\n--- Database Status ---")
     print(f"Users:     {User.objects.count()}")
     print(f"Incidents: {Incident.objects.count()}")
+
+def delete_all_incidents():
+    moderation_tables = [
+        "moderation_aianalysis",
+        "moderation_repairrecord",
+        "moderation_review",
+        "moderation_statushistory",
+    ]
+
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            for table in moderation_tables:
+                cursor.execute(f"""
+                    DELETE FROM {table}
+                    WHERE incident_id IN (
+                        SELECT id FROM maps_incident
+                    )
+                """)
+
+        Incident.objects.all().delete()
 
 
 def confirm_delete(message):
@@ -35,7 +56,7 @@ def main():
 
         if choice == "1":
             if confirm_delete(f"Delete {Incident.objects.count()} incidents?"):
-                Incident.objects.all().delete()
+                delete_all_incidents()
                 print("Incidents deleted.")
 
         elif choice == "2":
@@ -47,7 +68,7 @@ def main():
             show_counts()
             if confirm_delete("Delete ALL incidents and users?"):
                 with transaction.atomic():
-                    Incident.objects.all().delete()
+                    delete_all_incidents()
                     User.objects.all().delete()
                 print("Incidents and users deleted.")
 

@@ -33,6 +33,16 @@ function RootNavigator() {
         <Stack.Screen name="report" options={{ headerShown: false }} />
         {/* Community has its own back button and title */}
         <Stack.Screen name="community" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="ai-chat"
+          options={{
+            headerShown: false,
+            contentStyle: {
+                backgroundColor: colors.surface,
+                paddingBottom: insets.bottom,
+            },
+          }}
+        />
         {/* My reports have their own back button */}
         <Stack.Screen name="my-reports/index" options={{ headerShown: false }} />
         <Stack.Screen name="my-reports/[id]" options={{ headerShown: false }} />

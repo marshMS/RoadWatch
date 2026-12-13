@@ -43,7 +43,7 @@ class Incident(models.Model):
         ordering = ["-id"]
 
     def __str__(self):
-        return f"{self.get_category_display()}: {self.title}"
+        return self.title
 
 
 class ResolveAttempt(models.Model):
