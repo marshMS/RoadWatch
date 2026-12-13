@@ -3,11 +3,11 @@ import logging
 from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.decorators import action
-from rest_framework.response import Response
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly, AllowAny
-from rest_framework.viewsets import ModelViewSet
+from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.viewsets import ModelViewSet
 
 from ai.openrouter import verify_incident_category
 from maps.ai.resolve import check_resolved
@@ -23,10 +23,12 @@ from maps.serializers import (
 
 logger = logging.getLogger(__name__)
 
+
 class AIVerificationUnavailable(APIException):
     status_code = 503
     default_detail = "AI verification is currently unavailable."
     default_code = "ai_verification_unavailable"
+
 
 class IncidentViewSet(ModelViewSet):
     queryset = Incident.objects.all()
@@ -68,7 +70,7 @@ class IncidentViewSet(ModelViewSet):
             })
 
         # The AI agrees the photo shows this category, so save the report
-        serializer.save(user=self.request.user)
+        serializer.save(user=self.request.user, title=category_label)
 
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def resolve(self, request, pk=None):
@@ -119,6 +121,7 @@ class IncidentViewSet(ModelViewSet):
             status=200 if is_resolved else 400,
         )
 
+
 class CategoryListView(APIView):
     permission_classes = [AllowAny]
 
@@ -126,6 +129,7 @@ class CategoryListView(APIView):
         return Response(
             [{"value": value, "label": label} for value, label in Incident.Category.choices]
         )
+
 
 class MyReportViewSet(ModelViewSet):
     """

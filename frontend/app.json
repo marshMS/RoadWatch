@@ -35,7 +35,24 @@
         }
       ],
       "expo-secure-store",
-      "expo-image"
+      "expo-image",
+            [
+        "expo-build-properties",
+        { "android": { "usesCleartextTraffic": true } }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow RoadWatch to use the microphone so you can speak your report.",
+          "speechRecognitionPermission": "Allow RoadWatch to turn your speech into text.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
+        }
+      ],
+      "expo-status-bar",
+      "expo-build-properties"
     ],
     "experiments": {
       "typedRoutes": true,
