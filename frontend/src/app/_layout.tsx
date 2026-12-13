@@ -37,7 +37,10 @@ function RootNavigator() {
           name="ai-chat"
           options={{
             headerShown: false,
-            contentStyle: { backgroundColor: colors.surface },
+            contentStyle: {
+                backgroundColor: colors.surface,
+                paddingBottom: insets.bottom,
+            },
           }}
         />
         {/* My reports have their own back button */}
