@@ -36,6 +36,10 @@
       ],
       "expo-secure-store",
       "expo-image",
+            [
+        "expo-build-properties",
+        { "android": { "usesCleartextTraffic": true } }
+      ],
       [
         "expo-speech-recognition",
         {
@@ -47,7 +51,8 @@
           ]
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-build-properties"
     ],
     "experiments": {
       "typedRoutes": true,
