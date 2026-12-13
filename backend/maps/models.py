@@ -38,9 +38,6 @@ class Incident(models.Model):
     # last_seen = models.DateTimeField()
     # report_count = models.PositiveIntegerField(default=1)
 
-    def save(self, *args, **kwargs):
-        self.title = self.get_category_display()
-        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["-id"]

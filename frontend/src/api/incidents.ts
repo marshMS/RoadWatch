@@ -21,6 +21,19 @@ export async function getIncident(id: string) {
 export async function createIncident(incident: NewIncident) {
   // A file can't be sent as JSON, so send a form
   const form = new FormData();
+
+  const categoryTitles: Record<string, string> = {
+    pothole: 'Pothole',
+    waterlogging: 'Waterlogging',
+    road_digging: 'Road digging',
+    blocked_road: 'Blocked road',
+    broken_drainage: 'Broken drainage',
+    construction_debris: 'Construction debris',
+    damaged_surface: 'Damaged surface',
+    accident_obstruction: 'Accident obstruction',
+  };
+  // sending title -> title == category
+  form.append('title', categoryTitles[incident.category] ?? incident.category);
   form.append('description', incident.description);
   form.append('category', incident.category);
   form.append('latitude', String(incident.latitude));
