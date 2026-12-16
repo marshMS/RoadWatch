@@ -13,7 +13,7 @@ export async function sendAIMessage(message: string) {
         const response = await api.post<AIChatResponse>(
             "/api/ai/chat/",
             { message },
-            { timeout: 60000 }
+            { timeout: 90000 }
         );
 
         console.log("[AI Chat] Response received:", {
