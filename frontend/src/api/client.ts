@@ -1,3 +1,4 @@
+console.log("API URL:", process.env.EXPO_PUBLIC_API_URL);
 import axios, { isAxiosError, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import { clearTokens, getAccessToken, getRefreshToken, setAccessToken } from '@/api/tokens';
