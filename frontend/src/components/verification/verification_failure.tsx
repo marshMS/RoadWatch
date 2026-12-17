@@ -1,5 +1,7 @@
+
 import { View, Text, Pressable } from "react-native";
 import { router } from "expo-router";
+import { colors } from "@/theme/colors";
 
 type VerificationFailureProps = {
     reason: string;
@@ -15,24 +17,38 @@ export default function VerificationFailure({
     return (
         <View className="flex-1 items-center justify-center px-6">
 
-            <View className="mb-6 h-24 w-24 items-center justify-center rounded-full bg-red-500/20">
-                <Text className="text-5xl text-red-400">✕</Text>
+            <View
+                className="mb-6 h-24 w-24 items-center justify-center rounded-full"
+                style={{ backgroundColor: `${colors.danger}20` }}
+            >
+                <Text className="text-5xl" style={{ color: colors.danger }}>
+                    ✕
+                </Text>
             </View>
 
-            <Text className="text-3xl font-bold text-white">
+            <Text className="text-3xl font-bold" style={{ color: colors.ink }}>
                 Submission Failed
             </Text>
 
-            <Text className="mt-3 text-center text-lg font-semibold text-red-400">
+            <Text
+                className="mt-3 text-center text-lg font-semibold"
+                style={{ color: isUncertain ? colors.warningInk : colors.danger }}
+            >
                 {verdict}
             </Text>
 
-            <View className="mt-6 w-full rounded-xl border border-gray-700 bg-gray-900 p-4">
-                <Text className="mb-2 font-semibold text-white">
+            <View
+                className="mt-6 w-full rounded-xl border p-4"
+                style={{
+                    borderColor: colors.line,
+                    backgroundColor: colors.card,
+                }}
+            >
+                <Text className="mb-2 font-semibold" style={{ color: colors.ink }}>
                     Reason
                 </Text>
 
-                <Text className="text-gray-400">
+                <Text style={{ color: colors.muted }}>
                     {reason}
                 </Text>
             </View>
@@ -41,9 +57,10 @@ export default function VerificationFailure({
                 onPress={() =>
                     router.replace(isUncertain ? "/camera" : "/")
                 }
-                className="mt-10 w-full rounded-xl bg-blue-600 p-4"
+                className="mt-10 w-full rounded-xl p-4"
+                style={{ backgroundColor: colors.action }}
             >
-                <Text className="text-center font-bold text-white">
+                <Text className="text-center font-bold" style={{ color: colors.white }}>
                     {isUncertain ? "Retake Photo" : "Back to Map"}
                 </Text>
             </Pressable>

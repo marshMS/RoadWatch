@@ -7,7 +7,7 @@ import { clearTokens, getAccessToken, getRefreshToken, setAccessToken } from '@/
 export const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 /** Every API call goes through this */
-export const api = axios.create({ baseURL: API_URL, timeout: 15000 });
+export const api = axios.create({ baseURL: API_URL, timeout: 60000 });
 
 // ---------- When the login has ended, tell the app ----------
 
