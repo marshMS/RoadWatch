@@ -34,6 +34,7 @@ class Incident(models.Model):
     longitude = models.FloatField()
     # new reports start as not resolved
     resolved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
     # first_seen = models.DateTimeField()
     # last_seen = models.DateTimeField()
     # report_count = models.PositiveIntegerField(default=1)
@@ -44,7 +45,6 @@ class Incident(models.Model):
 
     def __str__(self):
         return self.title
-
 
 class ResolveAttempt(models.Model):
     """Someone sent a new photo to say an incident is fixed, and what the AI answered.

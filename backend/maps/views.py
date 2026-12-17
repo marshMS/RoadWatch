@@ -18,6 +18,7 @@ from maps.serializers import (
     IncidentListSerializer,
     MyReportSerializer,
     ResolveIncidentSerializer,
+    FeedSerializer,
 )
 
 
@@ -48,6 +49,19 @@ class IncidentViewSet(ModelViewSet):
         if self.action == "retrieve":
             return IncidentDetailViewSerializer
         return IncidentCreateSerializer
+
+    @action(detail=False, methods=["get"], permission_classes=[AllowAny])
+    def feed(self, request):
+        """
+        GET /api/incidents/feed/   (anyone)
+
+        The newest 20 open incidents for the home feed, newest first.
+        Works with ?category= like the list.
+        """
+        incidents = self.filter_queryset(Incident.objects.filter(resolved=False))
+        incidents = incidents.order_by("-created_at", "-id")[:20]
+        serializer = FeedSerializer(incidents, many=True, context={"request": request})
+        return Response(serializer.data)
 
     def perform_create(self, serializer):
         image = serializer.validated_data["photo"]

@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 
 import { getIncidents } from "@/api/incidents";
-import SidePanel from "@/components/home/SidePanel";
 
 import { getCategories } from "@/api/categories";
 import { CATEGORIES } from "@/components/map/categories";
@@ -14,15 +13,17 @@ import SearchPanel from "@/components/map/search_panel";
 
 import IncidentCard from "@/components/map/incident_card";
 import MapView from "@/components/map/map_view";
-import MenuButton from "@/components/map/menu_button";
-import Panel from "@/components/map/panel";
 import { Area } from "@/types/area"; 
 import { Incident } from "@/types/incident";
 
 
 export default function MapScreen() {
-  // The id of the report the user has just submitted, if any
-  const { reported } = useLocalSearchParams<{ reported?: string }>();
+  const { reported, focus, lat, lng } = useLocalSearchParams<{
+    reported?: string;
+    focus?: string;
+    lat?: string;
+    lng?: string;
+  }>();
 
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -62,6 +63,20 @@ export default function MapScreen() {
   loadCategories();
   }, []);
 
+    // "Open in map" from the feed: zoom to that report and open its card
+  useEffect(() => {
+    if (!focus || !lat || !lng) return;
+    const latitude = Number(lat);
+    const longitude = Number(lng);
+    setSelectedId(Number(focus));
+    // A small box around the report, about 300 m each way
+    setFocusArea({
+      id: 0, name: "", kind: "", kind_name: "",
+      min_lat: latitude - 0.003, max_lat: latitude + 0.003,
+      min_lng: longitude - 0.003, max_lng: longitude + 0.003,
+    });
+  }, [focus, lat, lng]);
+
   // With no category selected, show everything
   const visible =
     categories.length === 0
@@ -94,11 +109,7 @@ export default function MapScreen() {
 
       {selected ? (
         <IncidentCard incident={selected} onClose={() => setSelectedId(null)} />
-      ) : (
-        <Panel />
-      )}
-
-    <MenuButton onPress={() => setMenuOpen(true)} />
+      ) : null}
     <SearchButton onPress={() => setSearchOpen(true)} activeFilters={categories.length} />
     <SearchPanel
       visible={searchOpen}
@@ -109,7 +120,6 @@ export default function MapScreen() {
       onToggleCategory={toggleCategory}
       onClearCategories={() => setCategories([])}
     />
-    <SidePanel visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
   );
 }
