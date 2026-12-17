@@ -1,9 +1,11 @@
+
 import { useEffect, useState, useRef } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import * as ImageManipulator from "expo-image-manipulator";
 import { createIncident } from "@/api/incidents";
 import { isAxiosError } from "axios";
+import { colors } from "@/theme/colors";
 
 import Verifying from "@/components/verification/verifying";
 import VerificationSuccess from "@/components/verification/verification_success";
@@ -16,7 +18,6 @@ type VerificationStatus =
     | "MISMATCH"
     | "UNCERTAIN"
     | "ERROR";
-
 
 export default function VerificationScreen() {
     const { photoUri, category, description, latitude, longitude } =
@@ -41,13 +42,14 @@ export default function VerificationScreen() {
         }
 
         hasSubmitted.current = true;
+
         async function verifyReport() {
             console.log("VERIFY FUNCTION CALLED", Date.now());
+
             try {
                 if (!photoUri || !category || !latitude || !longitude) {
                     throw new Error("Missing required incident information.");
                 }
-
 
                 const safePhotoUri = photoUri.replace(/%/g, "%25");
 
@@ -107,7 +109,7 @@ export default function VerificationScreen() {
     }, [photoUri, category, description, latitude, longitude]);
 
     return (
-        <View className="flex-1 bg-gray-950">
+        <View className="flex-1" style={{ backgroundColor: colors.surface }}>
             {status === "verifying" && <Verifying />}
 
             {status === "MATCH" && <VerificationSuccess />}

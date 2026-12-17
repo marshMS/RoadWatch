@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
+import { StatusBar } from "expo-status-bar";
 
 function RootNavigator() {
   const insets = useSafeAreaInsets();
@@ -62,6 +63,7 @@ const authOptions = {
 export default function RootLayout() {
   return (
     <AuthProvider>
+      <StatusBar style="dark" />
       <RootNavigator />
     </AuthProvider>
   );
