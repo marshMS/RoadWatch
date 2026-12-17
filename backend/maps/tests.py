@@ -611,4 +611,29 @@ class IncidentAdminLimitsTests(APITestCase):
     def test_incidents_cannot_be_added_here(self):
         self.assertEqual(self.client.get("/admin/maps/incident/add/").status_code, 403)
 
+class FeedTests(APITestCase):
 
+    # Runs before every test: one open report and one fixed report
+    def setUp(self):
+        user = User.objects.create_user(email="me@example.com", password="S3cure-pass-123", full_name="Me")
+        Incident.objects.create(
+            user=user, title="Pothole", description="Near the bus stand.",
+            category="pothole", latitude=23.746, longitude=90.374,
+        )
+        Incident.objects.create(
+            user=user, title="Waterlogging", description="Fixed now.",
+            category="waterlogging", latitude=23.807, longitude=90.368, resolved=True,
+        )
+
+    def test_anyone_can_see_the_feed(self):
+        response = self.client.get("/api/incidents/feed/")
+        self.assertEqual(response.status_code, 200)
+
+    def test_feed_has_only_open_reports_with_their_time(self):
+        response = self.client.get("/api/incidents/feed/")
+        self.assertEqual([post["category"] for post in response.data], ["pothole"])
+        self.assertIn("created_at", response.data[0])
+
+    def test_feed_does_not_show_who_reported(self):
+        response = self.client.get("/api/incidents/feed/")
+        self.assertNotIn("user", response.data[0])

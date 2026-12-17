@@ -38,3 +38,15 @@ export type NewIncident = {
   latitude: number;
   longitude: number;
 };
+
+export type FeedPost = {
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+  category_name: string;
+  photo: string | null;
+  latitude: number;
+  longitude: number;
+  created_at: string; 
+};

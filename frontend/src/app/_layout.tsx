@@ -17,8 +17,11 @@ function RootNavigator() {
         },
       }}
     >
-      {/* The map fills the whole screen; its buttons sit below the status bar */}
-      <Stack.Screen name="index" options={{ headerShown: false }} />
+      {/* The tabs (Home feed, Map, ..., Menu); the tab bar keeps clear of the phone's bottom bar itself */}
+      <Stack.Screen
+        name="(tabs)"
+        options={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}
+      />
 
       {/* Only while logged out; after login the user is sent back to the map */}
       <Stack.Protected guard={!isAuthenticated}>

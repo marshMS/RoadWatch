@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 
 import { api } from '@/api/client';
-import type { Incident, IncidentDetail, NewIncident, ResolveResult } from '@/types/incident';
+import type { FeedPost, Incident, IncidentDetail, NewIncident, ResolveResult } from '@/types/incident';
 
 // Incident endpoints, mounted at /api/incidents/ in the backend's maps/urls.py
 
@@ -14,6 +14,12 @@ export async function getIncidents() {
 /** One incident with its description */
 export async function getIncident(id: string) {
   const { data } = await api.get<IncidentDetail>(`/api/incidents/${id}/`);
+  return data;
+}
+
+/** The newest open incidents for the home feed, newest first */
+export async function getFeed() {
+  const { data } = await api.get<FeedPost[]>('/api/incidents/feed/');
   return data;
 }
 

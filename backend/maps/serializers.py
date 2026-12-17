@@ -22,6 +22,22 @@ class IncidentDetailViewSerializer(serializers.ModelSerializer):
             "resolved",
         ]
 
+class FeedSerializer(serializers.ModelSerializer):
+    """One post in the home feed. It has no user, so every report stays anonymous"""
+
+    category_name = serializers.CharField(source="get_category_display", read_only=True)
+
+    class Meta:
+        model = Incident
+        fields = [
+            "id",
+            "title",
+            "description",
+            "category", "category_name",
+            "photo",
+            "latitude", "longitude",
+            "created_at",
+        ]
 
 class IncidentCreateSerializer(serializers.ModelSerializer):
     class Meta:
@@ -56,3 +72,4 @@ class MyReportSerializer(serializers.ModelSerializer):
             "latitude", "longitude",
             "resolved",
         ]
+
