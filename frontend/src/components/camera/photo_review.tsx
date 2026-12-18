@@ -1,4 +1,6 @@
+
 import { View, Text, Image, Pressable } from "react-native";
+import { colors } from "@/theme/colors";
 
 type PhotoReviewProps = {
     photoUri: string;
@@ -12,22 +14,37 @@ export default function PhotoReview({
     onUsePhoto,
 }: PhotoReviewProps) {
     return (
-        <View className="flex-1 bg-black">
-            <Image source={{uri: photoUri}} className="flex-1" resizeMode="contain" />
+        <View className="flex-1" style={{ backgroundColor: colors.surface }}>
+            <Image
+                source={{ uri: photoUri }}
+                className="flex-1"
+                resizeMode="contain"
+            />
 
             <View className="flex-row gap-4 p-5">
                 <Pressable
-                    className="flex-1 items-center rounded-xl bg-gray-700 p-4"
+                    className="flex-1 items-center rounded-xl p-4"
+                    style={{
+                        backgroundColor: colors.disabledBg,
+                    }}
                     onPress={onRetake}
                 >
-                    <Text className="font-semibold text-white">Retake</Text>
+                    <Text
+                        className="font-semibold"
+                        style={{ color: colors.ink }}
+                    >
+                        Retake
+                    </Text>
                 </Pressable>
 
                 <Pressable
-                    className="flex-1 items-center rounded-xl bg-blue-600 p-4"
+                    className="flex-1 items-center rounded-xl p-4"
+                    style={{ backgroundColor: colors.action }}
                     onPress={onUsePhoto}
                 >
-                    <Text className="font-semibold text-white">Use Photo</Text>
+                    <Text className="font-semibold text-white">
+                        Use Photo
+                    </Text>
                 </Pressable>
             </View>
         </View>
