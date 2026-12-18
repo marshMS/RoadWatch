@@ -501,6 +501,66 @@ class ResolveAttemptAdminTests(APITestCase):
         self.assertFalse(self.incident.resolved)
         self.assertEqual(attempt.admin_decision, "rejected")
 
+    def test_rejecting_an_older_attempt_keeps_an_accepted_one(self):
+        # The "Destructive accident" case: accept one attempt, then reject an older one
+        older, newer = self.make_attempt("DIFFERENT_PLACE"), self.make_attempt("DIFFERENT_PLACE")
+        self.run_action("accept_attempts", newer)
+        response = self.run_action("reject_attempts", older)
+        self.assertContains(response, "1 incident(s) stay resolved")
+
+        self.incident.refresh_from_db()
+        self.assertTrue(self.incident.resolved)
+
+    def test_rejecting_keeps_an_incident_the_ai_resolved_with_another_photo(self):
+        self.incident.resolved = True
+        self.incident.save()
+        self.make_attempt("RESOLVED")  # the AI resolved it; no admin has checked this one
+        wrong_place = self.make_attempt("DIFFERENT_PLACE")
+        self.run_action("reject_attempts", wrong_place)
+
+        self.incident.refresh_from_db()
+        self.assertTrue(self.incident.resolved)
+
+    def test_rejecting_every_attempt_reopens(self):
+        self.incident.resolved = True
+        self.incident.save()
+        first, second = self.make_attempt("RESOLVED"), self.make_attempt("RESOLVED")
+        response = self.client.post(
+            self.URL, {"action": "reject_attempts", "_selected_action": [first.pk, second.pk]}, follow=True,
+        )
+        self.assertContains(response, "1 incident(s) reopened.")
+
+        self.incident.refresh_from_db()
+        self.assertFalse(self.incident.resolved)
+
+    def test_clearing_the_decision_undoes_it(self):
+        attempt = self.make_attempt("NOT_RESOLVED")
+        page = f"{self.URL}{attempt.pk}/change/"
+        self.client.post(page, {"admin_decision": "accepted"})
+        self.incident.refresh_from_db()
+        self.assertTrue(self.incident.resolved)
+
+        # Back to "---------": not checked, and the incident follows the AI again (it said no)
+        self.client.post(page, {"admin_decision": ""})
+        self.incident.refresh_from_db()
+        attempt.refresh_from_db()
+        self.assertFalse(self.incident.resolved)
+        self.assertIsNone(attempt.reviewed_by)
+        self.assertIsNone(attempt.reviewed_at)
+
+    def test_accept_message_counts_incidents_not_attempts(self):
+        first, second = self.make_attempt("UNCERTAIN"), self.make_attempt("UNCERTAIN")
+        response = self.client.post(
+            self.URL, {"action": "accept_attempts", "_selected_action": [first.pk, second.pk]}, follow=True,
+        )
+        self.assertContains(response, "1 incident(s) marked as resolved.")
+
+    def test_attempt_page_says_when_the_report_has_no_photo(self):
+        attempt = self.make_attempt("UNCERTAIN")  # the incident in setUp has no photo
+        response = self.client.get(f"{self.URL}{attempt.pk}/change/")
+        self.assertContains(response, "No report photo")
+        self.assertNotContains(response, '<img src=""')
+
     def test_list_shows_the_ai_answer_and_the_decision(self):
         self.make_attempt("DIFFERENT_PLACE")
         response = self.client.get(self.URL)
@@ -550,6 +610,7 @@ class AdminDashboardAndMapTests(APITestCase):
         tiles = {tile["label"]: tile["value"] for tile in response.context["tiles"]}
         self.assertEqual(tiles["Open incidents"], 1)
         self.assertEqual(tiles["Resolved incidents"], 1)
+        self.assertEqual(tiles["Incidents on the map"], 1)  # only the open one has a marker
         self.assertContains(response, "Deep pothole")
 
     def test_sidebar_has_the_dashboard_and_the_map(self):
@@ -562,10 +623,40 @@ class AdminDashboardAndMapTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'data-source="/admin/map/data/"')
 
-    def test_map_data_has_every_incident_with_its_status(self):
-        features = self.client.get("/admin/map/data/").json()["features"]
-        statuses = {feature["properties"]["title"]: feature["properties"]["status"] for feature in features}
-        self.assertEqual(statuses, {"Deep pothole": "open", "Flooded road": "resolved"})
+    def map_titles(self):
+        return {feature["properties"]["title"] for feature in self.client.get("/admin/map/data/").json()["features"]}
+
+    def test_map_data_has_only_open_incidents(self):
+        # Resolved incidents get no marker; they are still in the Incidents list
+        self.assertEqual(self.map_titles(), {"Deep pothole"})
+        self.assertNotContains(self.client.get("/admin/map/"), 'value="resolved"')
+
+    def test_marker_goes_when_the_ai_resolves_and_comes_back_when_an_admin_rejects(self):
+        attempt = ResolveAttempt.objects.create(
+            incident=self.open_incident, photo="resolve_attempts/after.jpg", status="RESOLVED", reason="Fixed.",
+        )
+        # What the app does when the AI says RESOLVED
+        self.open_incident.resolved = True
+        self.open_incident.save()
+        self.assertNotIn("Deep pothole", self.map_titles())
+
+        self.client.post(
+            "/admin/maps/resolveattempt/", {"action": "reject_attempts", "_selected_action": [attempt.pk]},
+        )
+        self.assertIn("Deep pothole", self.map_titles())
+
+    def test_incident_page_map_shows_the_incident_even_when_resolved(self):
+        # The little map on the incident's own page keeps its marker, resolved or not
+        response = self.client.get(f"/admin/maps/incident/{self.fixed_incident.pk}/change/")
+        self.assertEqual(response.context["map_points"]["incident"]["title"], "Flooded road")
+
+    def test_incident_pages_show_created_at(self):
+        # First column of the list, and a read-only field on the incident's page
+        list_page = self.client.get("/admin/maps/incident/")
+        self.assertEqual(list_page.context["cl"].list_display[1], "created_at")  # [0] is the tick box
+        page = self.client.get(f"/admin/maps/incident/{self.open_incident.pk}/change/")
+        self.assertContains(page, "Created at")
+        self.assertNotContains(page, 'name="created_at"')  # shown, never editable
 
     def test_incident_page_has_a_map_with_nearby_reports(self):
         response = self.client.get(f"/admin/maps/incident/{self.open_incident.pk}/change/")
