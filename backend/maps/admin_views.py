@@ -2,7 +2,7 @@
 
 dashboard_context()  the numbers and tables on the admin home page
 live_map()           the "Live map" page
-live_map_data()      every incident as GeoJSON, which the map page loads
+live_map_data()      every open incident as GeoJSON, which the map page loads
 """
 
 from urllib.parse import urlencode
@@ -46,7 +46,8 @@ def dashboard_context():
          admin_url(attempts, admin_decision__exact="")),
         ("Users", User.objects.count(), admin_url("admin:users_user_changelist")),
         ("Community messages", Message.objects.count(), admin_url("admin:community_message_changelist")),
-        ("Incidents on the map", Incident.objects.count(), admin_url("live_map")),
+        # The live map shows only open incidents, so count the same ones
+        ("Incidents on the map", Incident.objects.filter(resolved=False).count(), admin_url("live_map")),
     ]
 
     return {
@@ -62,16 +63,20 @@ def live_map(request):
     context = {
         **admin.site.each_context(request),  # the sidebar and header
         "title": "Live map",
-        "statuses": [("open", "Open"), ("resolved", "Resolved")],
+        "statuses": [("open", "Open")],  # resolved incidents are not on the live map
         "categories": Incident.Category.choices,
     }
     return TemplateResponse(request, "admin/live_map.html", context)
 
 
 def live_map_data(request):
-    """Every incident as GeoJSON points for the map script"""
+    """Every open incident as GeoJSON points for the map script.
+
+    Resolved incidents get no marker; they stay in the Incidents list. If an admin rejects
+    a resolve attempt, the incident is open again and its marker comes back.
+    """
     features = []
-    for incident in Incident.objects.all():
+    for incident in Incident.objects.filter(resolved=False):
         features.append({
             "type": "Feature",
             # GeoJSON puts longitude first
