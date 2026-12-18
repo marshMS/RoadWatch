@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
@@ -14,7 +14,6 @@ type Props = {
   header?: ReactNode;
 };
 
-/** Outer wrapper for every screen (CLAUDE.md §4.4) */
 export default function Screen({
   children,
   scroll = true,
@@ -34,12 +33,10 @@ export default function Screen({
     <View className="flex-1 bg-surface">
       {header}
       {keyboard ? (
-        <KeyboardAvoidingView
-            className="flex-1"
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-        >
-            {content}
+        // 'padding' on both platforms: Android is always edge-to-edge (Expo SDK 54+),
+        // so the window no longer resizes and 'height' leaves the inputs under the keyboard
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          {content}
         </KeyboardAvoidingView>
       ) : (
         content
