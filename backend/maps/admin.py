@@ -2,6 +2,7 @@ from math import cos, radians
 
 from django.contrib import admin, messages
 from django.db import transaction
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
@@ -16,8 +17,8 @@ METRES_PER_DEGREE = 111_320  # one degree of latitude is about 111 km
 
 @admin.register(Incident)
 class IncidentAdmin(admin.ModelAdmin):
-    list_display = ("id", "title", "category", "user", "resolved", "latitude", "longitude")
-    list_display_links = ("id", "title")
+    list_display = ("created_at", "id", "title", "category", "user", "resolved", "latitude", "longitude")
+    list_display_links = ("created_at", "id", "title")
     list_filter = ("category", "resolved")
     search_fields = ("title", "description", "user__email", "user__full_name")
     # load each incident's user together with it, instead of one query per row
@@ -25,8 +26,12 @@ class IncidentAdmin(admin.ModelAdmin):
 
     # What the reporter sent stays as they sent it: who reported, the photo, the place and
     # the category the AI checked. An admin can only tidy the text and mark it resolved or open.
-    fields = ("title", "description", "resolved", "category", "user", "photo_preview", "latitude", "longitude")
-    readonly_fields = ("category", "user", "photo_preview", "latitude", "longitude")
+    # created_at is set when the report comes in and can never be changed, so it is read-only
+    fields = (
+        "title", "description", "resolved", "created_at",
+        "category", "user", "photo_preview", "latitude", "longitude",
+    )
+    readonly_fields = ("created_at", "category", "user", "photo_preview", "latitude", "longitude")
 
     @admin.display(description="Photo")
     def photo_preview(self, incident):
@@ -76,7 +81,8 @@ class ResolveAttemptAdmin(admin.ModelAdmin):
     The AI can be wrong, so an admin can overrule it in two ways:
     - on one attempt's page: choose an "Admin decision" and press Save
     - on the list: tick attempts and use the "Accept" or "Reject" action
-    Accepting marks the incident resolved; rejecting reopens it.
+    Accepting marks the incident resolved; rejecting reopens it, unless another attempt
+    for that incident is accepted (or resolved by the AI and not rejected).
     """
 
     list_description = (
@@ -98,10 +104,12 @@ class ResolveAttemptAdmin(admin.ModelAdmin):
 
     @admin.display(description="Report photo / new photo")
     def photos(self, attempt):
-        before = attempt.incident.photo.url if attempt.incident.photo else ""
+        new_photo = format_html('<img src="{}" alt="" style="max-width: 320px">', attempt.photo.url)
+        if not attempt.incident.photo:
+            # Old reports can have no photo: say so instead of showing an empty image
+            return format_html("<span>No report photo</span> {}", new_photo)
         return format_html(
-            '<img src="{}" alt="" style="max-width: 320px"> <img src="{}" alt="" style="max-width: 320px">',
-            before, attempt.photo.url,
+            '<img src="{}" alt="" style="max-width: 320px"> {}', attempt.incident.photo.url, new_photo,
         )
 
     @admin.display(description="Incident resolved now", boolean=True, ordering="incident__resolved")
@@ -112,24 +120,34 @@ class ResolveAttemptAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         """Runs when Save is pressed on an attempt's page."""
-        if "admin_decision" in form.changed_data and obj.admin_decision:
+        if "admin_decision" in form.changed_data:  # set, changed or cleared back to "---------"
             apply_decision(request, obj)
         else:
             super().save_model(request, obj, form, change)
 
     @admin.action(description="Accept: mark the incident resolved")
     def accept_attempts(self, request, queryset):
+        incidents = set()  # several attempts can be for the same incident
         for attempt in queryset.select_related("incident"):
             attempt.admin_decision = ResolveAttempt.Decision.ACCEPTED
             apply_decision(request, attempt)
-        self.message_user(request, f"{queryset.count()} incident(s) marked as resolved.", messages.SUCCESS)
+            incidents.add(attempt.incident_id)
+        self.message_user(request, f"{len(incidents)} incident(s) marked as resolved.", messages.SUCCESS)
 
     @admin.action(description="Reject: reopen the incident")
     def reject_attempts(self, request, queryset):
+        still_resolved = {}  # incident id -> resolved after its attempts are rejected
         for attempt in queryset.select_related("incident"):
             attempt.admin_decision = ResolveAttempt.Decision.REJECTED
             apply_decision(request, attempt)
-        self.message_user(request, f"{queryset.count()} incident(s) reopened.", messages.SUCCESS)
+            still_resolved[attempt.incident_id] = attempt.incident.resolved
+        reopened = sum(1 for resolved in still_resolved.values() if not resolved)
+        kept = len(still_resolved) - reopened
+        self.message_user(request, f"{reopened} incident(s) reopened.", messages.SUCCESS)
+        if kept:
+            self.message_user(
+                request, f"{kept} incident(s) stay resolved: another attempt still shows them fixed.", messages.WARNING,
+            )
 
     # Attempts are made by the app, so they can't be added here
     def has_add_permission(self, request):
@@ -137,12 +155,41 @@ class ResolveAttemptAdmin(admin.ModelAdmin):
 
 
 def apply_decision(request, attempt):
-    """Saves the admin's decision on the attempt, then resolves or reopens its incident to match."""
+    """Saves the admin's decision on the attempt, then resolves or reopens its incident to match.
+
+    An empty decision means the admin cleared it: the attempt goes back to "not checked"
+    and the incident goes back to what the AI said.
+    """
     with transaction.atomic():
-        attempt.reviewed_by = request.user
-        attempt.reviewed_at = timezone.now()
+        if attempt.admin_decision:
+            attempt.reviewed_by = request.user
+            attempt.reviewed_at = timezone.now()
+        else:
+            attempt.reviewed_by = None
+            attempt.reviewed_at = None
         attempt.save()
 
-        # Accepted: the problem is fixed. Rejected: it is still there, so the incident is open again.
-        attempt.incident.resolved = attempt.admin_decision == ResolveAttempt.Decision.ACCEPTED
+        # Accepted: the problem is fixed. Rejected: this photo doesn't show it fixed, so the
+        # incident opens again, unless another attempt still shows it fixed.
+        # Cleared: resolved if the AI said so for this photo, or another attempt shows it fixed.
+        if attempt.admin_decision == ResolveAttempt.Decision.ACCEPTED:
+            attempt.incident.resolved = True
+        elif attempt.admin_decision == ResolveAttempt.Decision.REJECTED:
+            attempt.incident.resolved = other_attempt_resolves(attempt)
+        else:
+            attempt.incident.resolved = (
+                attempt.status == ResolveAttempt.Status.RESOLVED or other_attempt_resolves(attempt)
+            )
         attempt.incident.save(update_fields=["resolved"])
+
+
+def other_attempt_resolves(attempt):
+    """True if another attempt for the same incident is accepted, or the AI said resolved and no admin rejected it"""
+    accepted = Q(admin_decision=ResolveAttempt.Decision.ACCEPTED)
+    ai_resolved_unchecked = Q(status=ResolveAttempt.Status.RESOLVED, admin_decision="")
+    return (
+        ResolveAttempt.objects.filter(incident_id=attempt.incident_id)
+        .exclude(pk=attempt.pk)
+        .filter(accepted | ai_resolved_unchecked)
+        .exists()
+    )
