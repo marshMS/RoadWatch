@@ -1,284 +1,210 @@
 # RoadWatch
-A mobile app of live road map build from citizens photo report with AI verification 
 
-## API documentation
+RoadWatch is an Android app for reporting road problems in Dhaka, such as potholes, waterlogging and blocked roads. Citizens send a photo, AI checks that the photo matches the problem, and every report appears on a live map that anyone can browse.
 
-Base URL in development: `http://localhost:8000` (on a phone, use your PC's LAN IP and add it to `ALLOWED_HOSTS`).
+## Tech Stack & Architecture
 
-- Send and receive JSON (`Content-Type: application/json`), except when uploading a photo. Keep the `/` at the end of every URL.
-- Where login is required, send the access token: `Authorization: Bearer <access>`
-- The access token lasts 15 minutes, the refresh token 7 days.
-
-### Endpoints
-
-| Method | URL | Login | Purpose |
-|---|---|---|---|
-| POST | `/api/auth/users/` | No | Sign up |
-| POST | `/api/auth/jwt/create/` | No | Log in |
-| POST | `/api/auth/jwt/refresh/` | No | Get a new access token |
-| POST | `/api/auth/jwt/verify/` | No | Check that a token is valid |
-| GET | `/api/auth/users/me/` | Yes | Current user |
-| PATCH | `/api/auth/users/me/` | Yes | Update `full_name` or `phone` |
-| POST | `/api/auth/users/set_password/` | Yes | Change password |
-| POST | `/api/auth/users/reset_password/` | No | Request a password reset email |
-| GET | `/api/incidents/` | No | List incidents that are not resolved yet, newest first |
-| GET | `/api/incidents/?category=<category>` | No | List incidents in one category |
-| GET | `/api/incidents/<id>/` | No | One incident |
-| POST | `/api/incidents/` | Yes | Create an incident |
-| PUT | `/api/incidents/<id>/` | Yes | Replace an incident (all fields) |
-| PATCH | `/api/incidents/<id>/` | Yes | Update some fields |
-| DELETE | `/api/incidents/<id>/` | Yes | Delete an incident |
-| POST | `/api/incidents/<id>/resolve/` | Yes | Send a new photo; the AI marks the incident resolved if it's fixed |
-| GET | `/api/my-reports/` | Yes | My own reports, newest first |
-| GET | `/api/my-reports/<id>/` | Yes | One of my reports |
-| DELETE | `/api/my-reports/<id>/` | Yes | Delete one of my reports |
-| GET | `/api/community/messages/?room=<room>` | Yes | A room's latest messages |
-| GET | `/api/community/messages/<id>/` | Yes | One message |
-| POST | `/api/community/messages/` | Yes | Send a message |
-
-### Authentication
-
-#### Sign up: `POST /api/auth/users/`
-
-`phone` is optional and must look like `01XXXXXXXXX`.
-
-```json
-{
-  "email": "user@example.com",
-  "full_name": "Test User",
-  "phone": "01712345678",
-  "password": "S3cure-pass-123",
-  "re_password": "S3cure-pass-123"
-}
-```
-
-Response `201`:
-
-```json
-{
-  "id": 1,
-  "email": "user@example.com",
-  "full_name": "Test User",
-  "phone": "01712345678"
-}
-```
-
-#### Log in: `POST /api/auth/jwt/create/`
-
-```json
-{ "email": "user@example.com", "password": "S3cure-pass-123" }
-```
-
-Response `200`:
-
-```json
-{ "refresh": "<refresh token>", "access": "<access token>" }
-```
-
-A wrong email or password returns `401`.
-
-#### Refresh: `POST /api/auth/jwt/refresh/`
-
-```json
-{ "refresh": "<refresh token>" }
-```
-
-Response `200`:
-
-```json
-{ "access": "<new access token>" }
-```
-
-#### Verify: `POST /api/auth/jwt/verify/`
-
-```json
-{ "token": "<token>" }
-```
-
-Response `200` with `{}` if the token is valid.
-
-#### Current user: `GET` or `PATCH /api/auth/users/me/`
-
-Returns the same fields as sign up. `email` is read-only.
-
-#### Change password: `POST /api/auth/users/set_password/`
-
-```json
-{ "current_password": "S3cure-pass-123", "new_password": "N3w-pass-456" }
-```
-
-Response `204`.
-
-#### Reset password: `POST /api/auth/users/reset_password/`
-
-```json
-{ "email": "user@example.com" }
-```
-
-Always responds `204`, even if the email has no account. In development the email is printed in the server console.
-
-### Incidents
-
-| Field | Type | Notes |
+| | Backend | Mobile app |
 |---|---|---|
-| `id` | integer | Set by the server |
-| `title` | string | Required, at most 100 characters |
-| `description` | string | Required |
-| `category` | string | Required, one of the values below |
-| `category_name` | string | Readable category label, read-only |
-| `photo` | image | Required when creating; detail returns its URL, or `null` for old incidents |
-| `latitude` | number | Required |
-| `longitude` | number | Required |
+| **Framework** | Django 6.1 + Django REST Framework | Expo SDK 58 (React Native 0.88), Expo Router |
+| **Language** | Python 3.13 | TypeScript |
+| **Database / storage** | SQLite; uploaded photos in `backend/media/` | Login tokens in `expo-secure-store` |
+| **Auth** | Djoser + SimpleJWT (Bearer tokens: access 15 min, refresh 7 days) | Axios client adds the token and renews it automatically |
+| **State management** | – | React Context (`AuthContext`) plus local component state |
+| **Styling** | Custom Django admin templates | NativeWind (Tailwind CSS), colors in `src/theme/colors.ts` |
+| **Architecture** | One Django app per feature, each with its own models, serializers, views and URLs | Routes in `src/app/` are thin wrappers around screens in `src/screens/`; all HTTP calls go through `src/api/` |
 
-| `category` | `category_name` |
-|---|---|
-| `pothole` | Pothole |
-| `waterlogging` | Waterlogging |
-| `road_digging` | Road digging |
-| `blocked_road` | Blocked road |
-| `broken_drainage` | Broken drainage |
-| `construction_debris` | Construction debris |
-| `damaged_surface` | Damaged surface |
-| `accident_obstruction` | Accident obstruction |
+* **Platform:** Android only (minimum Android 7.0, API 24). There is no iOS build.
+* **Runs as:** an EAS **development build**, not Expo Go.
+* **Free services only:**
+  * **OpenRouter** free models (`openrouter/free` by default) for photo checks and the AI chat.
+  * **Leaflet + OpenStreetMap** tiles for the map, shown in a WebView.
+  * **Android's own speech recognition** for voice input, in English (`en-US`) or Bangla (`bn-BD`).
 
-#### List: `GET /api/incidents/`
+### Main features
+* Live map of open incidents, with category filter chips and area search.
+* Report an incident: take a photo, pick a category, describe it by typing or speaking. The title is set from the category. AI checks that the photo shows that category before the report is saved.
+* Resolve an incident: send a new photo of the same place, and AI decides if the problem is fixed.
+* My reports: see and delete your own reports.
+* Community chat rooms per area (`dhaka`, `mirpur`, `dhanmondi`, `farmgate`, `uttara`).
+* AI chat assistant that answers questions about incidents in an area.
+* Admin dashboard with a live map at `/admin/map/`.
 
-Response `200`:
+---
+### Screenshots
+| Home feed | Live map | Report an incident |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.jpg" width="250" alt="Home feed"> | <img src="docs/screenshots/map.jpg" width="250" alt="Live map"> | <img src="docs/screenshots/report.jpg" width="250" alt="Report screen"> |
+## Prerequisites
 
-```json
-[
-  {
-    "id": 1,
-    "title": "Pothole at Badda",
-    "category": "pothole",
-    "latitude": 23.7842,
-    "longitude": 90.4305
-  }
-]
+* **Python 3.13** (the version CI uses)
+* **Node.js 22.13+** (or 24.3+), with npm
+* **Git**
+* An **Android phone** with USB debugging or on the same Wi-Fi as the PC
+* An **Expo account** that has access to the RoadWatch EAS project, only if a new build is needed
+* A free **OpenRouter API key** from <https://openrouter.ai/>
+
+The EAS CLI does not need a global install; run it with `npx eas-cli@latest`.
+
+---
+
+## Getting Started
+
+### 1. Clone the repository
+```bash
+git clone https://github.com/marshMS/RoadWatch.git
+cd RoadWatch
+git checkout dev
 ```
 
-#### Filter: `GET /api/incidents/?category=pothole`
-
-Returns the same list with only that category. Use one `category` value from the table above; an unknown value returns `400`, and no value returns every incident.
-
-#### Detail: `GET /api/incidents/<id>/`
-
-Response `200`:
-
-```json
-{
-  "id": 1,
-  "title": "Pothole at Badda",
-  "description": "Deep pothole in the middle of the road.",
-  "category": "pothole",
-  "category_name": "Pothole",
-  "photo": "http://localhost:8000/media/incidents/2026/11/photo.jpg",
-  "latitude": 23.7842,
-  "longitude": 90.4305,
-  "resolved": false
-}
+Turn on the shared Git hook, which blocks direct pushes to `main` and `dev`:
+```bash
+git config core.hooksPath scripts/hooks
 ```
 
-#### Create: `POST /api/incidents/`
+### 2. Backend setup
+```bash
+cd backend
+python -m venv venv
 
-Send `multipart/form-data` instead of JSON, because it includes a file:
+# Windows
+venv\Scripts\activate
+# macOS / Linux
+source venv/bin/activate
 
-| Field | Example |
-|---|---|
-| `title` | `Pothole at Badda` |
-| `description` | `Deep pothole in the middle of the road.` |
-| `category` | `pothole` |
-| `photo` | an image file |
-| `latitude` | `23.7842` |
-| `longitude` | `90.4305` |
-
-Response `201`: the same fields plus `id`, with `photo` as a URL. `PUT` takes the same fields, and `PATCH` takes any of them (JSON works if there is no photo); both respond `200`. `DELETE` responds `204`.
-
-#### Resolve: `POST /api/incidents/<id>/resolve/`
-
-Needs login. Send a new photo of the place as `photo` (`multipart/form-data`). The AI (OpenRouter, see `maps/ai/resolve.py`) compares it with the report's photo. New incidents start with `resolved: false`.
-
-| Response | When |
-|---|---|
-| `200` `{"resolved": true, "verification": {"status": "RESOLVED", "reason": "..."}}` | Same place and the problem is fixed; the incident is now resolved |
-| `400` `{"verification": {"status": "NOT_RESOLVED", "reason": "..."}}` | The AI said `NOT_RESOLVED`, `DIFFERENT_PLACE` or `UNCERTAIN`; the incident stays open |
-| `400` | No photo sent, the incident is already resolved, or it has no photo to compare with |
-| `503` | The AI could not be reached; try again later |
-
-### My reports
-
-The logged-in user's own incidents. Every request needs login. Reports are sent with `POST /api/incidents/`; here you can only read and delete them.
-
-#### List: `GET /api/my-reports/`
-
-Newest first. Each report:
-
-```json
-{
-  "id": 12,
-  "title": "Flooded road",
-  "description": "Knee-deep near the bus stand",
-  "category": "waterlogging",
-  "category_name": "Waterlogging",
-  "photo": "http://192.168.0.101:8000/media/incidents/2026/12/photo.jpg",
-  "latitude": 23.807,
-  "longitude": 90.368
-}
+pip install -r requirements.txt
 ```
 
-#### Detail: `GET /api/my-reports/<id>/`
-
-One report, with the same fields. Someone else's report returns `404`.
-
-#### Delete: `DELETE /api/my-reports/<id>/`
-
-Responds `204`. Someone else's report returns `404`.
-
-### Community messages
-
-Rooms: `dhaka` (All Dhaka), `mirpur`, `dhanmondi`, `farmgate`, `uttara`. Every request needs login. Messages cannot be edited or deleted; `PUT`, `PATCH` and `DELETE` return `405`.
-
-#### Read a room: `GET /api/community/messages/?room=mirpur`
-
-Returns the latest 100 messages, **newest first**: the sender's email and the text. A missing or unknown `room` returns `400`.
-
-```json
-[
-  { "email": "sadia@example.com", "text": "Water is going down near Section 10" }
-]
+Create `backend/.env` from the example and add your OpenRouter key:
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+```
+```
+OPENROUTER_API_KEY=your-openrouter-api-key
+OPENROUTER_MODEL=openrouter/free
+# Optional, used by the AI chat. Defaults to openrouter/free
+OPENROUTER_TEXT_MODEL=openrouter/free
 ```
 
-#### Send: `POST /api/community/messages/`
-
-```json
-{ "room": "mirpur", "text": "Road 10 is clear now" }
+Create the database, an admin account and demo data:
+```bash
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py seed_area          # Dhaka areas for the search bar and the AI chat
+python manage.py seed_map_demo      # demo users and incidents with real photos (DEBUG only, deletes all incidents first)
+python manage.py seed_messages      # demo community messages (DEBUG only, deletes all messages first)
 ```
 
-`text` is required, at most 500 characters. The sender is the logged-in user, so the app never sends it.
 
-Response `201`:
-
-```json
-{ "room": "mirpur", "text": "Road 10 is clear now" }
+### 3. Frontend setup
+```bash
+cd frontend
+npm install
 ```
 
-#### One message: `GET /api/community/messages/<id>/`
-
-Returns `{ "email": "...", "text": "..." }`, like one item of the list.
-
-#### Demo messages
-
+Create `frontend/.env`. Use your PC's Wi-Fi IPv4 address because the phone has to reach the server:
 ```
-python manage.py seed_messages
+EXPO_PUBLIC_API_URL=http://192.168.0.101:8000
 ```
 
-Deletes all messages, then adds 12 demo messages across the 5 rooms (only when `DEBUG` is `True`). The senders are `rahim@example.com`, `sadia@example.com` and `tanvir@example.com`, created if missing, with the password `Demo-pass-123`.
+After any change to `.env`, restart Expo with `npx expo start -c`.
 
-### Errors
+---
 
-| Status | Meaning | Example |
-|---|---|---|
-| `400` | Invalid data | `{ "category": ["\"x\" is not a valid choice."] }` |
-| `401` | Not logged in, or the token is invalid or expired | `{ "detail": "Authentication credentials were not provided." }` |
-| `404` | Not found | `{ "detail": "No Incident matches the given query." }` |
-| `405` | That request isn't allowed on this URL | `{ "detail": "Method \"DELETE\" not allowed." }` |
+## ️ Running the App
+
+### 1. Start the backend
+```bash
+cd backend
+python manage.py runserver 0.0.0.0:8000
+```
+
+
+### 2. Install the development build on your phone (once)
+You need a new build only when a native library or `app.json` changes. Otherwise, reuse the APK you already installed.
+
+```bash
+cd frontend
+npx eas-cli@latest build --profile development --platform android
+```
+When the build finishes, open the link EAS prints on your phone and install the APK. The EAS project belongs to the team's Expo account, so if you don't have access, ask the account owner for the latest development build link.
+
+### 3. Start the Metro server
+```bash
+cd frontend
+npx expo start
+```
+Open the **RoadWatch development build** on your phone (not Expo Go) and scan the QR code, or pick the server from the list. Phone and PC must be on the same Wi-Fi.
+
+---
+
+##  Project Structure
+```text
+RoadWatch/
+├── backend/                    # Django REST API
+│   ├── config/                 # settings, root URLs, custom admin config
+│   ├── users/                  # custom User (email login, full_name, phone)
+│   ├── maps/                   # Incident, ResolveAttempt, categories, my reports, admin live map
+│   │   ├── ai/                 # OpenRouter call and the "is it resolved?" photo check
+│   │   └── demo_photos/        # one photo per category for seed_map_demo
+│   ├── ai/                     # photo-vs-category check on create, AI chat (/api/ai/chat/)
+│   ├── places/                 # Dhaka areas for search (/api/areas/)
+│   ├── community/              # chat room messages
+│   ├── templates/admin/        # custom admin dashboard and live map page
+│   └── requirements.txt
+├── frontend/                   # Expo app
+│   ├── app.json, eas.json      # Expo config and EAS build profiles
+│   └── src/
+│       ├── app/                # Expo Router routes (thin wrappers)
+│       ├── screens/            # one file per screen
+│       ├── components/         # UI grouped by feature (map, Incident_report, community, ai_chat, ui ...)
+│       ├── api/                # axios client, token handling, one file per resource
+│       ├── context/            # AuthContext
+│       ├── types/              # TypeScript types that mirror the serializers
+│       ├── theme/              # colors
+│       └── utils/              # validation, errors, photo helpers
+├── scripts/hooks/pre-push      # blocks direct pushes to main and dev
+└── .github/                    # CI workflow and pull request template
+```
+
+---
+
+##  Running Tests
+
+Backend (the same checks CI runs):
+```bash
+cd backend
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+```
+The tests mock the AI calls, so they need no OpenRouter key and no internet.
+
+Frontend type check:
+```bash
+cd frontend
+npx tsc --noEmit
+```
+The frontend has no automated tests yet.
+
+---
+
+##  Building & Deployment
+
+* **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs the backend checks and tests on every pull request to `dev` or `main`, and again after each merge.
+* **Android builds:** made with EAS (`frontend/eas.json`):
+  * `development`: development build with `expo-dev-client`, used for daily work.
+  * `preview`: installable APK for demos, `npx eas-cli@latest build --profile preview --platform android`.
+* **Backend:** runs locally on a contributer's PC for development and demos (SQLite, `DEBUG=True`). It is not deployed to a server.
+
+---
+
+##  Contributing & Git Workflow
+
+1. Branch off `dev`, using a branch like `yourname/short-description` (for example `mithe/maps-app`).
+2. Run the backend checks and tests, plus `npx tsc --noEmit` if you changed the frontend, before pushing.
+3. Push your branch and open a pull request against `dev`. Fill in the template: **What changed**, **How I tested it**, **Screenshots** (for UI changes).
+4. Wait for CI to pass and for a review from at least one teammate. Direct pushes to `main` and `dev` are blocked by the pre-push hook.
+5. Install new Expo packages with `npx expo install <package>`, not `npm install`, so the version matches SDK 58. If the package has native code, a new development build is needed.
+
+---
